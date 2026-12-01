@@ -227,6 +227,14 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
 .mBtns{display:flex;gap:8px;margin-top:14px}
 .mBtns .big{flex:1;margin:0 !important;width:auto;font-size:16px;padding:13px 6px}
 @media (max-width:385px){ #create .sw{width:24px;height:24px} #create .card label{font-size:11px} }
+/* 2026-12-01: the cats are the star — taller preview so the ears are never cut; smaller Adopt/Continue buttons */
+#preview{height:25dvh;object-position:50% 88%}
+#create .cgrid > div:last-child{gap:9px 6px}
+.mBtns{margin-top:10px}
+#create .mBtns .big{font-size:14.5px;padding:10px 6px;border-radius:10px;margin:0 !important}
+/* bigger cats: the picture is drawn 32% wider and its empty sides are cut off */
+#create .cgrid > div:first-child{overflow:hidden}
+#preview{width:116%;margin-left:-8%;height:25dvh;clip-path:inset(0 6.9% round 10px);border-radius:0}
 </style>
 </head>
 <body>
@@ -1066,7 +1074,15 @@ function cmdGroom(){
   if (cat.jump || fight || cat.carriedBy || cat.hidden) return;
   const p = cat.onProp; catStop(); cat.onProp = p;
   say(cat, '👅', 1);
-  catAct('groomSelf', 4, 'Grooming 👅', () => { S.joy += 4; S.hygiene = Math.min(100, (S.hygiene ?? 70) + 20); questEvent('groom'); log(`${N()} washed ${pr('his', 'her')} fur until it shone ✨`); },
+  catAct('groomSelf', 4, cat.dirty ? 'Licking the mud off 👅' : 'Grooming 👅', () => { S.joy += 4; S.hygiene = Math.min(100, (S.hygiene ?? 70) + 20); questEvent('groom');
+    // 2026-12-01: a muddy cat can clean itself: 3 grooms = clean (no bath needed)
+    if (cat.dirty){
+      cat.mudGroom = (cat.mudGroom || 0) + 1;
+      if (cat.mudGroom >= 3){ cat.dirty = false; cat.mudGroom = 0; cat.dirtyHinted = false; S.hygiene = Math.max(S.hygiene, 60); log(`✨ ${N()} licked all the mud off. Clean again, no bath needed!`); }
+      else log(`👅 ${N()} is licking the mud off (${cat.mudGroom}/3). Keep grooming!`);
+      return;
+    }
+    log(`${N()} washed ${pr('his', 'her')} fur until it shone ✨`); },
     { tick(){ if (Math.random() < 0.06) emit(cat.x + rnd(-8, 8), cat.y - 10 - cat.z, 'sparkle'); } });
 }
 function cmdPlayToy(){ const t = nearestOf(toys, cat); if (t) playToy(t); }
@@ -1864,6 +1880,9 @@ function washTask(){
     } };
 }
 function messesTick(gdt){
+  // 2026-12-01: tell the player what the muddy icon means and how to fix it (once each time the cat gets dirty)
+  if (cat.dirty && !cat.dirtyHinted){ cat.dirtyHinted = true; cat.mudGroom = 0; log(`🐾💦 ${N()} is muddy! Groom 3 times (tap ${N()} → 👅 Groom) or go home for a bath 🛁.`); }
+  if (!cat.dirty && cat.dirtyHinted){ cat.dirtyHinted = false; cat.mudGroom = 0; }
   if (cat.dirty && !inYard() && cat.pts.length && !cat.carriedBy){
     cat.mudT -= gdt;
     if (cat.mudT <= 0){ cat.mudT = 0.6; if (messes.filter(m => m.type === 'mud').length < 30) addMess('mud', cat.x, cat.y + 3); }
@@ -4255,6 +4274,25 @@ SHOP.push(
   { id: 'collarFlower', icon: '🌼', name: 'Flower collar',        price: 70,  kind: 'once', cat: 'style', collar: { col: '#5cae5c', charm: 'flower' }, desc: 'A green collar with a daisy. Perfect for spring.' },
   { id: 'collarStar',   icon: '⭐', name: 'Starry collar',        price: 90,  kind: 'once', cat: 'style', collar: { col: '#3a2d6b', charm: 'star' },   desc: 'A night-blue collar with a shiny golden star.' },
 );
+// 2026-12-01 (round 2): 9 items in every tab
+SHOP.push(
+  { id: 'broth',   icon: '🍲', name: 'Bone broth ×2',      price: 15, kind: 'stack', qty: 2, cat: 'food', desc: 'Warm and tasty: hydration +35, health +5.',
+    snack: { hunger: 10, hydration: 35, health: 5, label: 'Lapping bone broth 🍲', say: 'Warm and yummy! 😽' } },
+  { id: 'cake',    icon: '🎂', name: 'Cat birthday cake',  price: 60, kind: 'stack', qty: 1, cat: 'food', desc: 'A tiny tuna cake for special days: joy +30, love +5. Very filling!',
+    snack: { hunger: 25, joy: 30, love: 5, weight: 0.03, label: 'Eating a birthday cake 🎂', say: 'Best day ever! 🎉' } },
+  { id: 'rainbowfeather', icon: '🪶', name: 'Rainbow feather', price: 35, kind: 'once', cat: 'toys', desc: 'A long colorful feather toy on a stick. Irresistible to chase!',
+    toy: { kind: 'feather', name: 'Rainbow feather', fun: 28, home: [20.5, 12.5], col: '#c59bff' } },
+  { id: 'massage', icon: '💆', name: 'Cat massage ×2',     price: 45, kind: 'stack', qty: 2, cat: 'cozy', desc: 'A gentle back rub: joy +20, energy +10, health +3.',
+    snack: { joy: 20, energy: 10, health: 3, act: 'groomSelf', label: 'Enjoying a massage 💆', say: 'Purrrrrr… 😌' } },
+  { id: 'pillow',  icon: '🛏', name: 'Soft floor cushion', price: 40, kind: 'once', cat: 'cozy', desc: 'Naps right on the floor (“Nap right here”) become as comfy as in a bed: faster rest.' },
+  { id: 'nightlight', icon: '💡', name: 'Night light',     price: 40, kind: 'once', cat: 'home', desc: 'A soft glow at night: the cat feels safe and happier when awake in the dark.' },
+  { id: 'speaker', icon: '🎵', name: 'Cat music speaker',  price: 70, kind: 'once', cat: 'home', desc: 'Calm music made for cats plays during the day: happiness slowly goes up at home.' },
+  { id: 'purifier', icon: '🌬', name: 'Air purifier',      price: 90, kind: 'once', cat: 'home', desc: 'Fresh, clean air at home: the cat stays clean longer (hygiene drops slower).' },
+  { id: 'dispenser', icon: '🎰', name: 'Treat dispenser',  price: 130, kind: 'once', cat: 'home', desc: 'Pops out a treat by itself every day at 17:00. Joy and a little snack.' },
+  { id: 'collarBow',    icon: '🎀', name: 'Bow tie',             price: 55,  kind: 'once', cat: 'style', collar: { col: '#c9283c', charm: 'bow' },    desc: 'A red bow tie for a very fancy cat.' },
+  { id: 'collarClover', icon: '🍀', name: 'Lucky clover collar', price: 65,  kind: 'once', cat: 'style', collar: { col: '#2f8f4e', charm: 'clover' }, desc: 'A green collar with a four-leaf clover. Good luck!' },
+  { id: 'collarPearl',  icon: '🤍', name: 'Pearl necklace',      price: 150, kind: 'once', cat: 'style', collar: { col: '#efe7da', charm: 'pearl' },  desc: 'Elegant pearls. Only for the most sophisticated cats.' },
+);
 // categories of the existing items
 const CAT_OF = { treats: 'food', tuna: 'food', catgrass: 'food', catnip: 'food',
   windup: 'toys', laser: 'toys', autolaser: 'toys', tunnel: 'toys', birdfeeder: 'toys',
@@ -4276,7 +4314,7 @@ renderShop = function(){
     b.onclick = () => { shopTab = id; renderShop(); };
     tabs.appendChild(b);
   }
-  for (const it of SHOP.filter(s => s.cat === shopTab)){
+  for (const it of SHOP.filter(s => s.cat === shopTab).sort((a, b) => a.price - b.price)){
     const owned = it.kind === 'once' && owns(it.id);
     const d = document.createElement('div'); d.className = 'item' + (owned && !it.collar ? ' owned' : '');
     d.innerHTML = `<div class="ic">${it.icon}</div><div class="nm">${it.name}${it.kind === 'stack' ? ` <small>(have ${inv(it.id)})</small>` : ''}</div><div class="ds">${it.desc}</div>`;
@@ -4313,6 +4351,9 @@ drawCollar = function(g, x, y, z, facing, look){
   else if (charm === 'tag'){ circ(g, px, py + 0.3, 2, '#d9dde2'); circ(g, px - 0.6, py - 0.3, 0.6, '#ffffff'); }
   else if (charm === 'heart'){ g.fillStyle = '#ff2f6d'; g.beginPath(); g.moveTo(px, py + 2.2); g.bezierCurveTo(px - 3, py, px - 1.6, py - 2, px, py - 0.6); g.bezierCurveTo(px + 1.6, py - 2, px + 3, py, px, py + 2.2); g.fill(); }
   else if (charm === 'flower'){ for (let i = 0; i < 5; i++){ const a = i / 5 * 2 * PI; circ(g, px + Math.cos(a) * 1.4, py + Math.sin(a) * 1.4, 1, '#ffffff'); } circ(g, px, py, 0.9, '#ffcc33'); }
+  else if (charm === 'bow'){ g.fillStyle = col; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 3.6, py - 2); g.lineTo(px - 3.6, py + 2); g.closePath(); g.moveTo(px, py); g.lineTo(px + 3.6, py - 2); g.lineTo(px + 3.6, py + 2); g.closePath(); g.fill(); circ(g, px, py, 1, shade(col, -30)); }
+  else if (charm === 'clover'){ for (let i = 0; i < 4; i++){ const a = i / 4 * 2 * PI + PI / 4; circ(g, px + Math.cos(a) * 1.2, py + Math.sin(a) * 1.2, 1.1, '#3fbf5f'); } }
+  else if (charm === 'pearl'){ for (let i = -2; i <= 2; i++) circ(g, cx + i * 2.3, cy + 1.6 - Math.abs(i) * 0.5, 1, '#ffffff'); }
   else if (charm === 'star'){ g.fillStyle = '#ffd23f'; g.beginPath(); for (let i = 0; i < 10; i++){ const a = -PI / 2 + i * PI / 5, r = i % 2 ? 1 : 2.4; g.lineTo(px + Math.cos(a) * r, py + 0.4 + Math.sin(a) * r); } g.fill(); }
 };
 
@@ -4322,12 +4363,12 @@ function cmdSnack(id){
   if (!sn || inv(id) <= 0 || cat.jump || fight || cat.carriedBy || cat.hidden) return;
   const p = cat.onProp; catStop(); cat.onProp = p;
   profile.inv[id]--;
-  catAct('treat', 2, sn.label, () => {
-    S.hunger += sn.hunger || 0; S.joy += sn.joy || 0; S.love += sn.love || 0; S.health += sn.health || 0;
+  catAct(sn.act || 'treat', 2, sn.label, () => {
+    S.energy += sn.energy || 0; S.hunger += sn.hunger || 0; S.joy += sn.joy || 0; S.love += sn.love || 0; S.health += sn.health || 0;
     if (sn.hydration) S.hydration = (S.hydration ?? 50) + sn.hydration;
     if (sn.weight) addWeight(sn.weight);
     questEvent('treat'); log(`${it.icon} ${N()} enjoyed the ${it.name.replace(/ ×\d+$/, '').toLowerCase()}!`); say(cat, sn.say, 2.2);
-  }, { tick(){ if (Math.random() < 0.25) sfxCrunch(); } });
+  }, { tick(){ if (!sn.act && Math.random() < 0.25) sfxCrunch(); if (sn.act && Math.random() < 0.06) emit(cat.x, cat.y - 14, 'heart'); } });
 }
 function snackActs(){
   return SHOP.filter(s => s.snack && inv(s.id) > 0).map(s => [`${s.icon} ${s.name.replace(/ ×\d+$/, '')} (${inv(s.id)} left)`, () => cmdSnack(s.id)]);
@@ -4361,6 +4402,16 @@ function shopTick(gdt){
   // cozy blanket: naps on soft furniture restore faster
   if (owns('blanket') && cat.sleep && cat.onProp && ['sofa', 'armchair', 'bed'].includes(cat.onProp.type)){
     S.energy = Math.min(100, S.energy + 0.25 * gdt); S.joy = Math.min(100, S.joy + 0.05 * gdt);
+  }
+  const home = !inYard();
+  if (owns('pillow') && cat.sleep && !cat.onProp) S.energy = Math.min(100, S.energy + 0.2 * gdt);
+  if (owns('nightlight') && home && isNight() && !cat.sleep) S.joy = Math.min(100, S.joy + 0.04 * gdt);
+  if (owns('speaker') && home && !isNight()) S.joy = Math.min(100, S.joy + 0.02 * gdt);
+  if (owns('purifier') && home) S.hygiene = Math.min(100, (S.hygiene ?? 70) + 0.012 * gdt);
+  // treat dispenser: every day at 17:00
+  if (owns('dispenser') && hour() >= 17 && hour() < 18 && profile.dispDay !== day() && home && !cat.carriedBy){
+    profile.dispDay = day(); S.joy += 8; S.hunger += 8; addWeight(0.01);
+    say(cat, '🎰 *pop!* A treat!', 2.5); log(`🎰 The treat dispenser popped out a treat for ${N()}!`);
   }
   // pet camera: around noon, once a day, an owner at work says hi and tosses a treat
   if (owns('camera') && hour() >= 12 && hour() < 13 && profile.camDay !== day() && !inYard() && !cat.carriedBy){
@@ -5903,7 +5954,7 @@ function draw(){
       if (S.joy < 25) wants.push('😿');
       if (S.health < 30) wants.push('🤕'); else if (feelsSick()) wants.push('🤒');
       if (profile.sick) wants.push(profile.sick.kind === 'poison' ? '🤢' : '🩹');
-      if (cat.dirty) wants.push('🟫');
+      if (cat.dirty) wants.push(inYard() ? '🐾💦' : '🛁');   // muddy: paws & drops outside, bath time inside
       if ((S.hydration ?? 70) < 25) wants.push('💧');
       if ((S.hygiene ?? 70) < 20) wants.push('🧼');
       if (cat.sleep) wants.push(zz);

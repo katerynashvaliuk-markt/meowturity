@@ -60,6 +60,7 @@
   .wsub{color:#c7793a;font-weight:700;font-size:18px;margin-top:2px}
   .wcard .wtxt{font-size:16px;line-height:1.55;margin-top:12px;color:#5a3b22}
   .wcard .big{width:100%;margin-top:20px;font-size:19px}
+  .wcard .big.ghost{margin:10px 0 0;font-size:17px}
   .cgrid{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:14px}
   #preview{width:300px;height:250px;background:radial-gradient(circle at 50% 60%,#f1e2cc,#d9c2a2);border-radius:14px}
   .card label{display:block;font-weight:700;margin:10px 0 5px;font-size:13px;color:#7a5236}
@@ -123,6 +124,7 @@
     <div id="intro"><h2 id="introT"></h2><div id="introB"></div><button class="big" id="introGo">Start my cat life! 🐾</button></div>
     <div id="camui">
       <button id="speedBtn" title="Game speed: tap to change">x1</button>
+      <button id="pauseBtn" title="Pause / play (Space)">⏸</button>
       <button id="helpBtn" title="How to play">❓</button>
       <button id="findCat" title="Find the cat (C)">🐈</button>
       <button id="mute" title="Sound on/off (M)">🔊</button>
@@ -173,6 +175,7 @@
     <p class="wtxt">A tiny kitten is waiting for a loving home.</p>
     <p class="wtxt">You'll live a whole cat life: from a little furball to a wise old cat. Eat, nap, play, get into mischief, win the hearts of Mary and Jake… and maybe have kittens of your own.</p>
     <button class="big" id="welcomeGo">Adopt a kitten 🐾</button>
+    <button class="big ghost" id="welcomeCont" style="display:none">Continue</button>
   </div>
 </div>
 <div id="create" class="overlay">
@@ -5844,9 +5847,11 @@ function renderSpeed(){
     el.appendChild(b);
   }
   // 2026-12-01: speed button right on the map: x1 → x2 → x4 → x1 (paused shows ⏸)
-  const sb = $('speedBtn'); if (sb) sb.textContent = paused ? '⏸' : '⏩ x' + speedMul;
+  const sb = $('speedBtn'); if (sb) sb.textContent = '⏩ x' + speedMul;
+  const pb = $('pauseBtn'); if (pb){ pb.textContent = paused ? '▶️' : '⏸'; pb.className = paused ? 'on' : ''; pb.title = paused ? 'Play' : 'Pause'; }
 }
-$('speedBtn').onclick = () => { if (paused) paused = false; else speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 4 : 1; renderSpeed(); };
+$('speedBtn').onclick = () => { paused = false; speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 4 : 1; renderSpeed(); };
+$('pauseBtn').onclick = () => { paused = !paused; renderSpeed(); };
 renderSpeed();
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
@@ -6027,8 +6032,12 @@ function showLifeSummary(){
 // =====================================================================
 addEventListener('beforeunload', saveGame);
 fit(); buildStatic();
-// 2026-12-01: a first-time visitor sees a short welcome slide before choosing the kitten
-if (readSave()) openCreate(); else setOverlay('welcome', true);
+// 2026-12-01: players see the welcome slide only on their FIRST visit (no save yet).
+// The TEST files show it every time (with “Continue with <name>”), so Kateryna can run the game from the very start.
+{ const d = readSave();
+  if (d && !window.CAT_TEST) openCreate();
+  else { if (d){ $('welcomeCont').style.display = 'block'; $('welcomeCont').textContent = `Continue with ${d.profile.name} 🐾`; } setOverlay('welcome', true); } }
+$('welcomeCont').onclick = () => { setOverlay('welcome', false); $('contBtn').onclick(); };
 $('welcomeGo').onclick = () => { setOverlay('welcome', false); openCreate(); };
 let last = performance.now(), panelT = 0, saveT = 20;
 function loop(now){

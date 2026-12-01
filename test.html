@@ -48,6 +48,8 @@
   .row span:last-child{text-align:right;color:#e8d5bd}
   #log div,#logAll div{padding:4px 0;border-bottom:1px solid #47392f;font-size:13px;color:#d9c6ae}
   #log div:first-child{color:#fff;font-weight:600}
+  .newsMore{width:100%;text-align:center;background:transparent;color:#ffc98a;font-size:12.5px;padding:6px}
+  .newsMore:hover{background:#47392f}
   #newGame{margin-top:14px;width:100%;text-align:center;background:#4a3a31}
   #menu{position:fixed;display:none;z-index:30;background:#fff8ee;color:#3a2a20;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:6px;min-width:230px;max-height:80vh;overflow:auto}
   #menu .t{font-weight:700;padding:6px 10px 4px;color:#9a5d2e;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
@@ -64,6 +66,7 @@
   .wcard .wtxt{font-size:16px;line-height:1.55;margin-top:12px;color:#5a3b22}
   .wcard .big{width:100%;margin-top:20px;font-size:19px}
   .wcard .big.ghost{margin:10px 0 0;font-size:17px}
+  #create .card{max-width:760px}   /* 2026-12-01: no big empty space on the right */
   .cgrid{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:14px}
   #preview{width:300px;height:250px;background:radial-gradient(circle at 50% 60%,#f1e2cc,#d9c2a2);border-radius:14px}
   .card label{display:block;font-weight:700;margin:10px 0 5px;font-size:13px;color:#7a5236}
@@ -82,6 +85,9 @@
   .pts{margin-top:8px;background:#2a211b;border-radius:8px;padding:6px 9px;font-size:13px}
   #shopBtn{width:100%;text-align:center;margin-top:8px;background:#c7793a}
   #shopBtn:hover{background:#d98a48}
+  #shopTabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  #shopTabs button{background:#f1e0cb;color:#3a2a20;border:2px solid transparent;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+  #shopTabs button.on{border-color:#c7793a;background:#ffe3c2}
   .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}
   .item{background:#f6e9d8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px}
   .item.owned{opacity:.6}
@@ -209,7 +215,7 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
 #more{background:none;padding:0;margin-top:6px}
 #more > summary{display:none}
 #speed{display:none}
-#log,#logAll{display:none}
+#log,#newsMore{display:none !important}
 /* ---- news pop-up at the bottom of the map ---- */
 #mToast{position:absolute;left:8px;right:64px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;background:rgba(25,19,15,.92);color:#fff;border-radius:12px;padding:9px 12px;font-size:13.5px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
 #mToast.on{opacity:1;transform:none}
@@ -259,15 +265,14 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
     <div id="btns"></div>
     <h3>Latest news</h3>
     <div id="log"></div>
-    <details id="more"><summary>More: settings, owners, neighbors, all news</summary>
+    <button id="newsMore" class="newsMore">▸ Show more news</button>
+    <details id="more"><summary>More: settings, owners, neighbors</summary>
       <label class="toggle"><input type="checkbox" id="freewill" checked> Free will (the cat decides things on its own)</label>
-      <div id="speed"></div>
+      <div id="speed" style="display:none"></div>
       <h3>Owners</h3>
       <div id="owners"></div>
       <h3>Neighborhood cats</h3>
       <div id="cats"></div>
-      <h3>All news</h3>
-      <div id="logAll" class="logl"></div>
       <button id="helpBtn2">❓ How to play</button>
       <button id="newGame">🐾 Adopt a new kitten</button>
     </details>
@@ -328,6 +333,13 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
     </div>
     <button class="big" id="helpStart">Got it!</button>
     <button class="big ghost" id="helpTipsAgain">🔁 Show the tips with arrows again</button>
+  </div>
+</div>
+<div id="ask" class="overlay">
+  <div class="card" style="max-width:480px;text-align:center">
+    <h1 id="askT" style="font-size:24px"></h1>
+    <div id="askB" style="margin-top:10px;line-height:1.55;color:#5a3b22;font-size:15px"></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="big" id="askYes" style="flex:1;margin:0"></button><button class="big ghost" id="askNo" style="flex:1;margin:0"></button></div>
   </div>
 </div>
 <div id="family" class="overlay">
@@ -806,7 +818,7 @@ const yardCats = [
 ];
 function resetYardCats(){
   yardCats.forEach((c, i) => Object.assign(c, { f: c.f0, visible: false, x: 0, y: 0, dir: 0, pts: [], alpha: 0, state: 'wander', stay: 0,
-    cd: 0, waitT: 0, phase: 0, moving: false, say: null, friendAnnounced: false, next: 70 + i * 60, nextAfter: null, repath: 0 }));
+    cd: 0, waitT: 0, phase: 0, moving: false, say: null, friendAnnounced: false, next: 70 + i * 60, nextAfter: null, repath: 0, meets: 0, metThisVisit: false }));
 }
 resetYardCats();
 const PERS = { friendly: 'friendly', shy: 'shy', bully: 'bully', proud: 'proud' };
@@ -822,7 +834,7 @@ function saveGame(){
   if (!profile || !profile.alive) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, profile, totalMin, S, bowl, water, litterDirt, sofaDamage, seenDamage, freeWill,
-      yard: yardCats.map(c => ({ f: c.f, friendAnnounced: c.friendAnnounced })) }));
+      yard: yardCats.map(c => ({ f: c.f, friendAnnounced: c.friendAnnounced, meets: c.meets || 0 })) }));
   } catch (e) {}
 }
 function readSave(){
@@ -1460,7 +1472,7 @@ function npcGoTo(e, px, py, walk = npcWalk){
 }
 function arriveCat(c){
   const t = pick(EDGE_TILES);
-  Object.assign(c, { visible: true, alpha: 0, state: 'wander', stay: rnd(50, 90), waitT: 1, cd: 3, pts: [] });
+  Object.assign(c, { visible: true, alpha: 0, state: 'wander', stay: rnd(50, 90), waitT: 1, cd: 3, pts: [], metThisVisit: false });
   [c.x, c.y] = center(t);
   log(`${c.f < 0 ? '😾' : c.f >= 60 ? '💚' : '🐱'} ${c.name} jumped over the fence into the yard.`);
 }
@@ -1556,13 +1568,13 @@ function befriend(c){
       if (c.f < 0 && Math.random() < 0.5){ say(c, 'Hsssss!'); S.joy -= 8; c.f += 3; log(`${c.name} hisses haughtily.`); return; }
       c.f += 15; log(`${c.name} condescendingly allowed a sniff.`);
     }
-    c.f = Math.min(100, c.f); questEvent('sniff');
+    c.f = Math.min(100, c.f); questEvent('sniff'); countMeet(c);
     if (c.f >= 60 && !c.friendAnnounced){ c.friendAnnounced = true; profile.stats.friendsMade++; questEvent('friend'); log(`🎉 ${c.name} is now ${N()}'s friend!`); emit(c.x, c.y - 12, 'heart', 5); }
   }));
 }
 function groom(c){
   approachCat(c, () => catAct('groom', 3, 'Grooming a friend 🧼', () => {
-    S.joy += 18; c.f = Math.min(100, c.f + 5); log(`${N()} and ${c.name} groomed each other 💚`);
+    S.joy += 18; c.f = Math.min(100, c.f + 5); countMeet(c); log(`${N()} and ${c.name} groomed each other 💚`);
   }, { tick(){ if (Math.random() < 0.08) emit((cat.x + c.x) / 2, cat.y - 14, 'heart'); } }));
 }
 function playTogether(c){
@@ -1570,7 +1582,7 @@ function playTogether(c){
     const cx = (cat.x + c.x) / 2, cy = (cat.y + c.y) / 2;
     c.state = 'play';
     catAct('chaseplay', 4, `Playing tag with ${c.name} 🏃`, () => {
-      c.state = 'wander'; S.joy += 25; S.energy -= 10; exercise(0.03); c.f = Math.min(100, c.f + 3);
+      c.state = 'wander'; S.joy += 25; S.energy -= 10; exercise(0.03); c.f = Math.min(100, c.f + 3); countMeet(c);
       log(`${N()} and ${c.name} chased each other around the yard!`);
     }, { a: 0, tick(dt){
       this.a += dt * 4.5; cat.phase += dt * 16; c.phase += dt * 16;
@@ -1750,6 +1762,15 @@ function toysTick(gdt){
     const f = Math.pow(0.2, gdt); t.vx *= f; t.vy *= f;
     t.a += Math.hypot(t.vx, t.vy) * gdt * 0.08;
   }
+}
+
+// 2026-12-01: getting to know a neighbor takes several MEETINGS (one per visit):
+// 1st meeting = sniff noses, 2nd = play together, from the 3rd = flirting is possible.
+function countMeet(c){
+  if (c.metThisVisit) return;
+  c.metThisVisit = true; c.meets = (c.meets || 0) + 1;
+  if (c.meets === 1) log(`🐾 ${N()} met ${c.name} for the first time.`);
+  else if (c.meets === 2) log(`🐾 ${N()} and ${c.name} are getting to know each other (meeting 2).`);
 }
 
 // ---- 052-mess.js ----
@@ -2716,7 +2737,7 @@ function robotHum(on){
 // =====================================================================
 //  "CONGRATS!" BANNER WHEN THE CAT GROWS UP
 // =====================================================================
-let suFrom = 'kitten', suTo = 'teen';
+let suFrom = 'kitten', suTo = 'teen', suPartner = null;
 const STAGE_TEXT = {
   teen:   ["🎉 Congrats! You're a teen now!", "{N} grew longer and lankier! Now {he} can go outside (meow at the door), climb trees and meet the neighborhood cats."],
   adult:  ["🎉 Congrats! You're all grown up!", "{N} is a strong adult cat now. Rule the yard, make friends, win fights. Careful: lazy adult cats get chubby, so keep {him} moving!{love}"],
@@ -2742,6 +2763,12 @@ function drawStageUp(){
   }
   const look = { coat: profile.coat, fur: profile.fur, eye: profile.eye };
   const w = profile.weight ?? 0.3;
+  if (suFrom === 'love'){   // love / pregnancy banner: our cat and the partner with hearts between them
+    drawCat(g, 190, 250, 0, Object.assign({ stage: 'adult' }, look), { sit: true, zoom: 3.4, facing: 1, weight: w, happy: true });
+    if (suPartner) drawCat(g, 410, 250, PI, Object.assign({ stage: 'adult' }, suPartner), { sit: true, zoom: 3.4, facing: -1, weight: 0.3, happy: true });
+    g.font = '46px system-ui'; g.textAlign = 'center'; g.fillText('💕', 300, 170 + Math.sin(t * 4) * 6);
+    return;
+  }
   drawCat(g, 160, 250, 0, Object.assign({ stage: suFrom }, look), { sit: true, zoom: 3.6, facing: 1, weight: w });
   drawCat(g, 440, 250, PI, Object.assign({ stage: suTo }, look), { zoom: 3.4, facing: -1, weight: w, happy: true });
   g.fillStyle = '#9a5d2e'; g.font = 'bold 54px system-ui'; g.textAlign = 'center';
@@ -3531,6 +3558,10 @@ let familyChoiceOpen = false, choiceSel = new Set(), famKits = [], famChoose = f
 
 // ---------- love ----------
 function canFlirt(c){
+  return flirtLater(c) && (c.meets || 0) >= 2;   // 2026-12-01: only from the 3rd meeting
+}
+// everything is right for love except they haven't met enough yet
+function flirtLater(c){
   return !!profile && !profile.fixed && stage() === 'adult' && c.visible && c.f >= 60 && (c.sex === 'f') !== (profile.sex === 'f')
     && !profile.preg && !profile.fatherPending && !youngKittens();
 }
@@ -3540,10 +3571,14 @@ function cmdFlirt(c){
     if (profile.sex === 'f'){
       if (Math.random() < 0.7){
         profile.preg = { since: totalMin, due: totalMin + 2 * 1440, father: c.name, fatherLook: c.look, told: false };
-        log(`💕 ${N()} and ${c.name} fell in love… Something wonderful may happen soon.`);
+        log(`💕 ${N()} and ${c.name} fell in love… and ${N()} is pregnant! 🤰`);
+        showBanner(`🎉 Congrats, ${N()} is pregnant!`, `${N()} and ${c.name} are expecting kittens! 🤰 In about 2 days (game time) 2–4 kittens will be born in the cat bed. Until then: feed her well, let her rest and keep her safe. You can see how far along she is at the top (🤰).`, c.look);
       } else log(`💕 ${N()} and ${c.name} had a lovely time together.`);
     } else {
-      if (Math.random() < 0.6) profile.fatherPending = { due: totalMin + 1.5 * 1440, mother: c.name, motherLook: c.look };
+      if (Math.random() < 0.6){
+        profile.fatherPending = { due: totalMin + 1.5 * 1440, mother: c.name, motherLook: c.look };
+        showBanner(`💕 ${N()} may become a dad!`, `${N()} and ${c.name} fell in love. In a day or two the neighbors may bring ${N()}'s kitten home. 🍼`, c.look);
+      }
       log(`💕 ${N()} and ${c.name} fell in love… 😏`);
     }
   }, { partner: c, tick(){ if (Math.random() < 0.08) emit((cat.x + c.x) / 2, cat.y - 18, 'heart'); if (Math.random() < 0.02) sfxMeow(stagePitch() * 0.95, 0.3); } }));
@@ -4159,6 +4194,186 @@ function drawKidRing(g, k){
   g.beginPath(); g.ellipse(k.x, k.y + 1, r, r * 0.45, 0, 0, 2 * PI); g.stroke(); g.restore();
 }
 
+// ---- 05996-love.js ----
+// =====================================================================
+//  LOVE, step by step (2026-12-01):
+//  - before the first flirt the player gets a warning that kittens may come
+//  - a big "Congrats, ... is pregnant!" banner when it happens
+// =====================================================================
+function askFlirt(c){
+  const girl = profile.sex === 'f';
+  $('askT').textContent = `💕 Flirt with ${c.name}?`;
+  $('askB').innerHTML = `<b>Heads up: after flirting, kittens may come! 🍼</b><br><br>` +
+    (girl ? `${N()} may get pregnant. About 2 game days later 2–4 kittens are born, and ${N()} will need extra care (food, rest, nursing).`
+          : `${N()} may become a dad: a day or two later the neighbors may bring his kitten home to look after.`) +
+    `<br><br><span style="font-size:13px;opacity:.85">Don't want kittens? Ask an owner to take ${N()} to the vet to be ${pr('neutered', 'spayed')}.</span>`;
+  $('askYes').textContent = 'Yes, flirt 💕';
+  $('askNo').textContent = 'Not now';
+  $('askYes').onclick = () => { setOverlay('ask', false); profile.flirtOk = true; cat.playerT = 12; cmdFlirt(c); };
+  $('askNo').onclick = () => setOverlay('ask', false);
+  setOverlay('ask', true);
+}
+// a big happy card (re-uses the stage-up banner with confetti and the cat)
+function showBanner(title, body, partnerLook){
+  suFrom = 'love'; suPartner = partnerLook || null;
+  $('suTitle').textContent = title;
+  $('suBody').textContent = body;
+  $('stageup').style.display = 'flex';
+  sfxChime(); setTimeout(() => sfxMeow(stagePitch()), 500);
+}
+
+// ---- 05997-shop2.js ----
+// =====================================================================
+//  SHOP 2.0 (2026-12-01, Kateryna): shop with CATEGORIES (tabs) and more items.
+//  🍗 Food & treats · 🧶 Toys & play · 🛋 Cozy & care · 🏠 Home gadgets · 🎀 Collars
+// =====================================================================
+const SHOP_CATS = [
+  ['food', '🍗 Food'], ['toys', '🧶 Toys'], ['cozy', '🛋 Cozy'], ['home', '🏠 Home'], ['style', '🎀 Collars'],
+];
+// new items
+SHOP.push(
+  // food & treats (eaten from the cat's own menu)
+  { id: 'salmon',  icon: '🍣', name: 'Salmon pâté ×2',     price: 30, kind: 'stack', qty: 2, cat: 'food', desc: 'Soft and fancy: fullness +45, joy +15, health +3.',
+    snack: { hunger: 45, joy: 15, health: 3, weight: 0.02, label: 'Eating salmon pâté 🍣', say: 'Mmm, fancy! 😻' } },
+  { id: 'jerky',   icon: '🍗', name: 'Chicken jerky ×3',   price: 25, kind: 'stack', qty: 3, cat: 'food', desc: 'Crunchy chicken bites: joy +12, love +2.',
+    snack: { hunger: 10, joy: 12, love: 2, weight: 0.015, label: 'Chewing chicken jerky 🍗', say: 'Crunch crunch! 😋' } },
+  { id: 'milk',    icon: '🥛', name: 'Cat milk ×2',        price: 20, kind: 'stack', qty: 2, cat: 'food', desc: 'Lactose-free cat milk: hydration +30, joy +10.',
+    snack: { hunger: 8, hydration: 30, joy: 10, label: 'Lapping cat milk 🥛', say: '*lap lap* 🥛' } },
+  // toys & play
+  { id: 'jingle',  icon: '🔔', name: 'Jingle ball',        price: 30, kind: 'once', cat: 'toys', desc: 'A golden ball with a bell inside. Rolls and jingles: lots of fun.',
+    toy: { kind: 'ball', name: 'Jingle ball', fun: 26, home: [9.5, 15.5], col: '#ffd23f' } },
+  { id: 'nipmouse', icon: '🐁', name: 'Catnip mouse',      price: 45, kind: 'once', cat: 'toys', desc: 'A green toy mouse stuffed with catnip. The favorite toy of every cat.',
+    toy: { kind: 'mouse', name: 'Catnip mouse', fun: 32, home: [14.5, 14.5], col: '#7fbf5f' } },
+  { id: 'puzzle',  icon: '🧩', name: 'Treat puzzle',       price: 55, kind: 'once', cat: 'toys', desc: 'Push the little doors to find hidden treats: a brain game. Joy +15, a small snack (every few hours).' },
+  // cozy & care
+  { id: 'blanket', icon: '🧶', name: 'Cozy blanket',       price: 50, kind: 'once', cat: 'cozy', desc: 'A soft plaid on the sofa. Naps on the sofa, armchair or bed are cozier: faster rest and more joy.' },
+  // home gadgets
+  { id: 'camera',  icon: '📷', name: 'Pet camera',         price: 110, kind: 'once', cat: 'home', desc: 'The owners can watch the cat from work. Once a day around noon it says hi and tosses a treat: joy and love.' },
+  // collars: buy once, then "Wear" the one you like (only one at a time)
+  { id: 'collarRed',    icon: '🔴', name: 'Red collar with bell', price: 40,  kind: 'once', cat: 'style', collar: { col: '#d8343a', charm: 'bell' },   desc: 'Classic red collar with a tiny jingly bell.' },
+  { id: 'collarBlue',   icon: '🔵', name: 'Blue collar with tag', price: 50,  kind: 'once', cat: 'style', collar: { col: '#3b78d8', charm: 'tag' },    desc: 'A blue collar with a silver name tag.' },
+  { id: 'collarPink',   icon: '💗', name: 'Pink heart collar',    price: 60,  kind: 'once', cat: 'style', collar: { col: '#ff6fa7', charm: 'heart' },  desc: 'Pink collar with a little heart. Adorable!' },
+  { id: 'collarFlower', icon: '🌼', name: 'Flower collar',        price: 70,  kind: 'once', cat: 'style', collar: { col: '#5cae5c', charm: 'flower' }, desc: 'A green collar with a daisy. Perfect for spring.' },
+  { id: 'collarStar',   icon: '⭐', name: 'Starry collar',        price: 90,  kind: 'once', cat: 'style', collar: { col: '#3a2d6b', charm: 'star' },   desc: 'A night-blue collar with a shiny golden star.' },
+);
+// categories of the existing items
+const CAT_OF = { treats: 'food', tuna: 'food', catgrass: 'food', catnip: 'food',
+  windup: 'toys', laser: 'toys', autolaser: 'toys', tunnel: 'toys', birdfeeder: 'toys',
+  cathouse: 'cozy', heatbed: 'cozy', castle: 'cozy', diffuser: 'cozy', brush: 'cozy', spa: 'cozy',
+  fountain: 'home', feeder: 'home', smartlitter: 'home', catflap: 'home', collar: 'style' };
+for (const it of SHOP) if (!it.cat) it.cat = CAT_OF[it.id] || 'home';
+{ const g = SHOP.find(s => s.id === 'collar'); if (g){ g.collar = { col: '#e0b020', charm: 'bell' }; g.desc += ' (Its love bonus works even when another collar is worn.)'; } }
+
+// ---------- the shop window with tabs ----------
+let shopTab = 'food';
+renderShop = function(){
+  const el = $('shopList'); el.innerHTML = '';
+  $('shopPts').textContent = `You have ⭐ ${profile ? profile.points || 0 : 0} points. Earn more by completing daily goals.`;
+  let tabs = $('shopTabs');
+  if (!tabs){ tabs = document.createElement('div'); tabs.id = 'shopTabs'; el.parentNode.insertBefore(tabs, el); }
+  tabs.innerHTML = '';
+  for (const [id, label] of SHOP_CATS){
+    const b = document.createElement('button'); b.textContent = label; b.className = shopTab === id ? 'on' : '';
+    b.onclick = () => { shopTab = id; renderShop(); };
+    tabs.appendChild(b);
+  }
+  for (const it of SHOP.filter(s => s.cat === shopTab)){
+    const owned = it.kind === 'once' && owns(it.id);
+    const d = document.createElement('div'); d.className = 'item' + (owned && !it.collar ? ' owned' : '');
+    d.innerHTML = `<div class="ic">${it.icon}</div><div class="nm">${it.name}${it.kind === 'stack' ? ` <small>(have ${inv(it.id)})</small>` : ''}</div><div class="ds">${it.desc}</div>`;
+    const b = document.createElement('button'); b.className = 'buy';
+    if (it.collar && owned){
+      const on = wornCollar() === it.id;
+      b.textContent = on ? '✓ Wearing (tap to take off)' : '👔 Wear it';
+      b.onclick = () => { profile.collarOn = on ? 'none' : it.id; saveGame(); renderShop(); };
+    } else {
+      b.textContent = owned ? '✓ Owned' : `⭐ ${it.price}`;
+      b.disabled = owned || (profile.points || 0) < it.price;
+      b.onclick = () => { buy(it.id); if (it.collar && owns(it.id)){ profile.collarOn = it.id; saveGame(); renderShop(); } };
+    }
+    d.appendChild(b); el.appendChild(d);
+  }
+};
+
+// ---------- collars ----------
+// which collar is worn: the chosen one, or the golden one for old saves
+function wornCollar(){
+  if (!profile) return null;
+  if (profile.collarOn === 'none') return null;
+  if (profile.collarOn && owns(profile.collarOn)) return profile.collarOn;
+  return owns('collar') ? 'collar' : null;
+}
+drawCollar = function(g, x, y, z, facing, look){
+  const it = SHOP.find(s => s.id === wornCollar()); if (!it || !it.collar) return;
+  const { col, charm } = it.collar;
+  const [e1, e2] = catEyes(x, y, z, facing, look, profile.weight, !cat.pts.length && !cat.act);
+  const cx = (e1[0] + e2[0]) / 2 - facing * 2, cy = e1[1] + 9 * (look.stage === 'kitten' ? 0.8 : 1);
+  g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.ellipse(cx, cy, 6, 2.2, 0, 0, PI); g.stroke(); g.lineWidth = 1;
+  const px = cx, py = cy + 2.8;
+  if (charm === 'bell'){ circ(g, px, py, 1.8, '#ffd84a'); circ(g, px - 0.5, py - 0.5, 0.6, '#fff6c0'); }
+  else if (charm === 'tag'){ circ(g, px, py + 0.3, 2, '#d9dde2'); circ(g, px - 0.6, py - 0.3, 0.6, '#ffffff'); }
+  else if (charm === 'heart'){ g.fillStyle = '#ff2f6d'; g.beginPath(); g.moveTo(px, py + 2.2); g.bezierCurveTo(px - 3, py, px - 1.6, py - 2, px, py - 0.6); g.bezierCurveTo(px + 1.6, py - 2, px + 3, py, px, py + 2.2); g.fill(); }
+  else if (charm === 'flower'){ for (let i = 0; i < 5; i++){ const a = i / 5 * 2 * PI; circ(g, px + Math.cos(a) * 1.4, py + Math.sin(a) * 1.4, 1, '#ffffff'); } circ(g, px, py, 0.9, '#ffcc33'); }
+  else if (charm === 'star'){ g.fillStyle = '#ffd23f'; g.beginPath(); for (let i = 0; i < 10; i++){ const a = -PI / 2 + i * PI / 5, r = i % 2 ? 1 : 2.4; g.lineTo(px + Math.cos(a) * r, py + 0.4 + Math.sin(a) * r); } g.fill(); }
+};
+
+// ---------- food & treats from the cat's own menu ----------
+function cmdSnack(id){
+  const it = SHOP.find(s => s.id === id), sn = it && it.snack;
+  if (!sn || inv(id) <= 0 || cat.jump || fight || cat.carriedBy || cat.hidden) return;
+  const p = cat.onProp; catStop(); cat.onProp = p;
+  profile.inv[id]--;
+  catAct('treat', 2, sn.label, () => {
+    S.hunger += sn.hunger || 0; S.joy += sn.joy || 0; S.love += sn.love || 0; S.health += sn.health || 0;
+    if (sn.hydration) S.hydration = (S.hydration ?? 50) + sn.hydration;
+    if (sn.weight) addWeight(sn.weight);
+    questEvent('treat'); log(`${it.icon} ${N()} enjoyed the ${it.name.replace(/ ×\d+$/, '').toLowerCase()}!`); say(cat, sn.say, 2.2);
+  }, { tick(){ if (Math.random() < 0.25) sfxCrunch(); } });
+}
+function snackActs(){
+  return SHOP.filter(s => s.snack && inv(s.id) > 0).map(s => [`${s.icon} ${s.name.replace(/ ×\d+$/, '')} (${inv(s.id)} left)`, () => cmdSnack(s.id)]);
+}
+// the treat puzzle: a brain game, a small snack, every few game hours
+function cmdPuzzle(){
+  if (!owns('puzzle') || inYard() || cat.jump || cat.carriedBy || cat.hidden) return;
+  if (totalMin < (profile.puzzleAt || 0)){ say(cat, 'Empty… 🧩', 1.5); log('🧩 The treat puzzle is empty. The owners refill it in a few hours.'); return; }
+  profile.puzzleAt = totalMin + 3 * 60;
+  const p = cat.onProp; catStop(); cat.onProp = p;
+  catAct('play', 4, 'Solving the treat puzzle 🧩', () => {
+    S.joy += 15; S.hunger += 10; addWeight(0.01); questEvent('play');
+    log(`🧩 ${N()} figured out the treat puzzle and found the treats. Clever cat!`); say(cat, 'Got it! 😼', 2);
+  }, { tick(){ if (Math.random() < 0.05) emit(cat.x, cat.y - 14, 'star'); } });
+}
+
+// ---------- new toys appear in the house when bought ----------
+const _applyAllOwned = applyAllOwned;
+applyAllOwned = function(){
+  _applyAllOwned();
+  for (const it of SHOP.filter(s => s.toy)){
+    const i = toys.findIndex(t => t.shopId === it.id);
+    if (owns(it.id) && i < 0){ const t = Object.assign({ shopId: it.id }, it.toy); Object.assign(t, { x: t.home[0] * T, y: t.home[1] * T, vx: 0, vy: 0, a: 0 }); toys.push(t); }
+    if (!owns(it.id) && i >= 0) toys.splice(i, 1);
+  }
+};
+
+// ---------- every game tick: blanket naps, the pet camera ----------
+function shopTick(gdt){
+  if (!profile || !profile.alive) return;
+  // cozy blanket: naps on soft furniture restore faster
+  if (owns('blanket') && cat.sleep && cat.onProp && ['sofa', 'armchair', 'bed'].includes(cat.onProp.type)){
+    S.energy = Math.min(100, S.energy + 0.25 * gdt); S.joy = Math.min(100, S.joy + 0.05 * gdt);
+  }
+  // pet camera: around noon, once a day, an owner at work says hi and tosses a treat
+  if (owns('camera') && hour() >= 12 && hour() < 13 && profile.camDay !== day() && !inYard() && !cat.carriedBy){
+    profile.camDay = day();
+    const who = owners.find(o => gone(o)) || owners[0];
+    S.joy += 10; S.love += 3; S.hunger += 5;
+    say(cat, `📷 "Hi ${N()}! Here's a treat!"`, 3);
+    log(`📷 ${who.name} checked the pet camera, said hi and tossed ${N()} a treat. 💕`);
+    emit(cat.x, cat.y - 16, 'heart', 3);
+  }
+}
+
 // ---- 06-life.js ----
 // =====================================================================
 //  FREE WILL: what the cat does on its own
@@ -4211,7 +4426,7 @@ function decide(){
     opts.push(['pond', 1.2], ['pawFish', tr === 'curious' ? 0.8 : 0.4]);
     if (S.energy < 75 && h >= 8 && h < 19) opts.push(['benchNap', tr === 'lazy' ? 2 : 1]);
     opts.push(['digBed', (tr === 'curious' ? 1.2 : 0.6) * (st === 'senior' ? 0.2 : 1)]);
-    if (yardCats.some(c => canFlirt(c))) opts.push(['flirt', 1.5]);
+    if (profile.flirtOk && yardCats.some(c => canFlirt(c))) opts.push(['flirt', 1.5]);
   } else {
     opts.push(['wander', 2.2], ['groom', 1.4], ['toy', (st === 'kitten' ? 3 : st === 'teen' ? 2 : 1) * (tr === 'playful' ? 1.5 : 1)],
               ['jump', 1.5], ['mischief', mis], ['post', 0.8], ['box', st === 'kitten' ? 1.2 : 0.6]);
@@ -4428,6 +4643,7 @@ function update(gdt){
   }
   dogTick(gdt, h);
   birdsTick(gdt, h);
+  shopTick(gdt);
   molesSpawn(gdt, h);
   familyTick(gdt, dm);
   kidsTick();
@@ -4794,6 +5010,14 @@ function drawProp(g, p){
       rr(g, X + W - 28, Y - 13, 13, 11, 3); g.fillStyle = '#f2f2f2'; g.fill();
       g.strokeStyle = '#5a7fa8'; g.beginPath(); g.moveTo(X + W - 26, Y - 8); g.lineTo(X + W - 17, Y - 8); g.stroke();
       rr(g, X + W - 40, Y + 9 - (H - 4), 18, D - 16, 2); g.fillStyle = 'rgba(70,110,90,.55)'; g.fill();
+      if (owns('blanket')){   // the cozy blanket from the shop: a pink checked plaid over the seat and armrest
+        const bx = X + 12, by = Y + 8 - (H - 4), bw = 34, bh = D - 12;
+        rr(g, bx, by, bw, bh, 4); g.fillStyle = '#f2a6b8'; g.fill();
+        g.strokeStyle = 'rgba(190,60,95,.45)'; g.lineWidth = 2;
+        for (let i = 1; i < 4; i++){ g.beginPath(); g.moveTo(bx + i * bw / 4, by); g.lineTo(bx + i * bw / 4, by + bh); g.stroke(); }
+        for (let i = 1; i < 3; i++){ g.beginPath(); g.moveTo(bx, by + i * bh / 3); g.lineTo(bx + bw, by + i * bh / 3); g.stroke(); }
+        g.lineWidth = 1; g.fillStyle = '#f2a6b8'; for (let i = 0; i < 6; i++) g.fillRect(bx + 3 + i * 5.5, by + bh, 2, 4);
+      }
       g.strokeStyle = 'rgba(255,255,255,.85)';
       for (let i = 0; i < Math.min(sofaDamage, 6); i++){
         const sx = X + 1 + hash(i, 2) * 4, sy = Y + D - 22 + hash(2, i) * 10;
@@ -5509,7 +5733,7 @@ function drawPlayerCat(g, night){
   if (cat.lap){ o.sleep = true; o.noShadow = true; }
   if (cat.carriedBy){ o.noShadow = true; o.carried = true; }
   drawCat(g, x, y, cat.dir, look, o);
-  if (owns('collar') && !cat.sleep && !o.carried && !o.groom) drawCollar(g, x, y, cat.z, facing, look);
+  if (wornCollar() && !cat.sleep && !o.carried && !o.groom) drawCollar(g, x, y, cat.z, facing, look);
   if (cat.prey && !cat.sleep && !o.carried) drawPrey(g, x, y, cat.z, look, facing, !o.moving && !o.jumping && !o.eat && !o.dig);
 }
 function playerKey(){
@@ -5796,9 +6020,15 @@ function ownerActs(o){
 }
 function yardCatActs(c){
   const a = [];
-  if (canFlirt(c)) a.push(['💕 Flirt', () => cmdFlirt(c)]);
-  if (c.f >= 60) a.push(['🧼 Groom each other', () => groom(c)], ['🏃 Play tag', () => playTogether(c)]);
-  else a.push(['🤝 Make friends', () => befriend(c)]);
+  const m = c.meets || 0;
+  if (canFlirt(c)) a.push(['💕 Flirt', () => askFlirt(c)]);
+  else if (flirtLater(c)) a.push([`💕 Flirt: after ${2 - m} more meeting${2 - m > 1 ? 's' : ''}`, null]);
+  if (m === 0) a.push([`🤝 Get to know ${c.name}`, () => befriend(c)]);   // 1st meeting: just sniff noses
+  else {
+    if (c.f < 60) a.push(['🤝 Make friends', () => befriend(c)]);
+    if (c.f >= 30) a.push(['🏃 Play tag', () => playTogether(c)]);
+    if (c.f >= 60) a.push(['🧼 Groom each other', () => groom(c)]);
+  }
   a.push(['😾 Chase away', () => shoo(c)], ['⚔️ Fight', () => fightCat(c)]);
   return a;
 }
@@ -5810,6 +6040,8 @@ function selfActs(){
   if (cat.prey) a.unshift([`🎁 Bring the ${cat.prey} home as a gift`, cmdBringGift], [`😋 Eat the ${cat.prey}`, cmdEatPrey], [`👄 Drop the ${cat.prey}`, dropPrey]);
   if (inv('spa') > 0) a.unshift([`🛁 Pet spa day (${inv('spa')} left)`, cmdSpa]);
   if (owns('autolaser') && !inYard()) a.push(['🎯 Play with the auto laser', cmdAutoLaser]);
+  if (owns('puzzle') && !inYard()) a.push(['🧩 Play with the treat puzzle', cmdPuzzle]);
+  a.unshift(...snackActs());
   if (inv('treats') > 0) a.unshift([`🍬 Eat a treat (${inv('treats')} left)`, cmdTreat]);
   if (cat.onProp) for (const it of itemsOn(cat.onProp)) a.unshift([`😼 Knock the ${it.name} off`, () => knockOff(it)]);
   if (hazardOn()) a.unshift(['🛑 STOP! No, that is dangerous!', cmdStopDanger]);
@@ -5981,13 +6213,18 @@ function ownerStatus(o){
   if (o.task && (o.state === 'walk' || o.state === 'do')) return o.task.label + (o.state === 'walk' ? '…' : '');
   return 'relaxing';
 }
+// news: the 3 newest, the arrow button shows up to 12
+let newsOpen = false;
+$('newsMore').onclick = () => { newsOpen = !newsOpen; $('newsMore').textContent = newsOpen ? '▾ Show less' : '▸ Show more news'; dirtyLog = true; updatePanel(); };
 function updatePanel(){
   if (!profile) return;
   const tr = TRAITS[profile.trait];
   $('who').innerHTML = `${profile.name} ${profile.sex === 'f' ? '♀' : '♂'}<small>${ST().label} · ${catAgeText()} old · ${tr.icon} ${tr.label}</small>`;
   { const a = ageDays(), b = { kitten: [0, 2, 'Teen'], teen: [2, 4, 'Adult'], adult: [4, 11, 'Mature'] }[stage()];
     const pc = b ? clamp((a - b[0]) / (b[1] - b[0]) * 100, 0, 100) : 0;
-    $('grow').innerHTML = b ? `<div class="lbl"><span>🌱 Growing up → ${b[2]}</span><span>${Math.floor(pc)}%</span></div><div class="track"><div class="fill" style="width:${pc}%;background:#8fc7ff"></div></div>` : ''; }
+    $('grow').innerHTML = (b ? `<div class="lbl"><span>🌱 Growing up → ${b[2]}</span><span>${Math.floor(pc)}%</span></div><div class="track"><div class="fill" style="width:${pc}%;background:#8fc7ff"></div></div>` : '')
+      + (profile.preg ? `<div class="lbl" style="margin-top:6px"><span>🤰 Pregnant: kittens coming</span><span>${Math.floor(pregProgress() * 100)}%</span></div><div class="track"><div class="fill" style="width:${pregProgress() * 100}%;background:#ff9ec0"></div></div>` : '')
+      + (profile.fatherPending ? `<div class="lbl" style="margin-top:6px"><span>👨‍🍼 Maybe a dad soon…</span><span></span></div>` : ''); }
   $('ptsRow').innerHTML = `⭐ <b>${profile.points || 0}</b> points &nbsp;·&nbsp; 💪 strength ${Math.round(S.strength)} &nbsp;·&nbsp; ⚖️ ${weightLabel()}${stage() === 'kitten' ? ` &nbsp;·&nbsp; 🚽 litter training ${Math.min(3, profile.litterSkill || 0)}/3` : ''}${familyLine()}`;
   if (profile.quests) $('quests').innerHTML = profile.quests.list.map(q => { const d = QDEF[q.id]; return `<div class="row"><span>${q.done ? '✅' : '⬜'} ${d.text}</span><span>${q.done ? '+' + qPts(d) + '⭐' : q.c + '/' + d.n}</span></div>`; }).join('')
     + `<div class="row"><span>${profile.quests.clean ? '⬜' : '❌'} Bonus: no accidents or scolding today</span><span>+15⭐</span></div>`;
@@ -6008,7 +6245,7 @@ function updatePanel(){
     + `<div class="row"><span>🚪 Front door</span><span>${door.open ? 'open' : 'closed'}</span></div>`;
   $('cats').innerHTML = yardCats.map(c =>
     `<div class="row"><span>${c.name} <small style="opacity:.6">${PERS[c.pers]}</small>${c.visible ? ' 📍' : ''}</span><span>${relText(c.f)} · ${Math.round(c.f)}</span></div>`).join('');
-  if (dirtyLog){ $('log').innerHTML = logLines.slice(0, 3).map(l => `<div>${l}</div>`).join(''); $('logAll').innerHTML = logLines.map(l => `<div>${l}</div>`).join(''); dirtyLog = false; }
+  if (dirtyLog){ $('log').innerHTML = logLines.slice(0, newsOpen ? 12 : 3).map(l => `<div>${l}</div>`).join(''); $('newsMore').style.display = logLines.length > 3 ? '' : 'none'; dirtyLog = false; }
 }
 
 // =====================================================================
@@ -6107,7 +6344,7 @@ $('contBtn').onclick = () => {
   resetWorld();
   S = d.S; bowl = d.bowl; water = d.water; litterDirt = d.litterDirt; sofaDamage = d.sofaDamage; seenDamage = d.seenDamage;
   freeWill = d.freeWill !== false; $('freewill').checked = freeWill;
-  d.yard.forEach((y, i) => { if (yardCats[i]){ yardCats[i].f = y.f; yardCats[i].friendAnnounced = y.friendAnnounced; } });
+  d.yard.forEach((y, i) => { if (yardCats[i]){ yardCats[i].f = y.f; yardCats[i].friendAnnounced = y.friendAnnounced; yardCats[i].meets = y.meets || 0; } });
   applyAllOwned();
   log(`👋 Welcome back, ${profile.name}!`);
   setOverlay('create', false);
@@ -6151,7 +6388,7 @@ $('welcomeGo').onclick = () => { setOverlay('welcome', false); openCreate(); };
 let last = performance.now(), panelT = 0, saveT = 20;
 function loop(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const playing = profile && profile.alive && !shown('create') && !shown('summary') && !shown('shop') && !shown('stageup') && !shown('family') && !shown('help') && !introOn;
+  const playing = profile && profile.alive && !shown('create') && !shown('summary') && !shown('shop') && !shown('stageup') && !shown('family') && !shown('help') && !shown('ask') && !introOn;
   let ff = false;
   if (playing && !paused){
     ff = cat.sleep && isNight();
@@ -6661,7 +6898,7 @@ function sfxSqueak(n = 1){
   function mTick(){
     document.documentElement.style.setProperty('--mtop', top.offsetHeight + 'px');
     if (!profile) return;
-    $('mName').textContent = `${profile.name} ${profile.sex === 'f' ? '♀' : '♂'} · ${ST().label}`;
+    $('mName').textContent = `${profile.name} ${profile.sex === 'f' ? '♀' : '♂'} · ${ST().label}` + (profile.preg ? ` · 🤰 ${Math.floor(pregProgress() * 100)}%` : '');
     $('mStatus').textContent = `🐈 ${cat.status || ''}`;
     const h = hour(), hh = Math.floor(h), mm = Math.floor(totalMin % 60);
     $('mClock').innerHTML = `${h >= 7 && h < 20 ? '☀️' : '🌙'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}<br>⭐ ${profile.points || 0}`;

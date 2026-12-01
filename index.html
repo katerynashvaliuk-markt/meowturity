@@ -15,6 +15,7 @@
   #camui{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
   #camui button{width:40px;height:40px;border-radius:10px;background:rgba(40,30,24,.85);font-size:18px;text-align:center;padding:0}
   #camui button.on{background:#c7793a}
+  #camui #speedBtn{width:auto;min-width:52px;padding:0 8px;font-size:15px;font-weight:700;background:#c7793a}
   #ffbadge{position:absolute;left:10px;top:10px;background:rgba(20,24,60,.85);padding:6px 10px;border-radius:8px;font-size:13px;display:none}
   #panel{width:350px;flex-shrink:0;overflow-y:auto;background:#34291f;border-radius:12px;padding:14px 14px 20px;font-size:14px}
   #who{font-size:18px;font-weight:700}
@@ -53,6 +54,12 @@
   .card{background:#fff8ee;color:#3a2a20;border-radius:18px;max-width:880px;width:100%;max-height:100%;overflow:auto;padding:22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   .card h1{margin:0;color:#9a5d2e;font-size:30px}
   .card p{margin:4px 0 0;color:#7a5236}
+  .wcard{max-width:520px;text-align:center}
+  .wemoji{font-size:54px;letter-spacing:6px;margin-top:4px}
+  .wcard h1{font-size:36px;margin-top:6px}
+  .wsub{color:#c7793a;font-weight:700;font-size:18px;margin-top:2px}
+  .wcard .wtxt{font-size:16px;line-height:1.55;margin-top:12px;color:#5a3b22}
+  .wcard .big{width:100%;margin-top:20px;font-size:19px}
   .cgrid{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:14px}
   #preview{width:300px;height:250px;background:radial-gradient(circle at 50% 60%,#f1e2cc,#d9c2a2);border-radius:14px}
   .card label{display:block;font-weight:700;margin:10px 0 5px;font-size:13px;color:#7a5236}
@@ -115,6 +122,7 @@
     <div id="tip"><div id="tipTxt"></div><div class="tipb"><span id="tipN"></span><button id="tipSkip" class="ghost">Skip tips</button><button id="tipNext">Next ›</button></div></div>
     <div id="intro"><h2 id="introT"></h2><div id="introB"></div><button class="big" id="introGo">Start my cat life! 🐾</button></div>
     <div id="camui">
+      <button id="speedBtn" title="Game speed: tap to change">x1</button>
       <button id="helpBtn" title="How to play">❓</button>
       <button id="findCat" title="Find the cat (C)">🐈</button>
       <button id="mute" title="Sound on/off (M)">🔊</button>
@@ -157,6 +165,16 @@
 </div>
 <div id="menu"></div>
 
+<div id="welcome" class="overlay">
+  <div class="card wcard">
+    <div class="wemoji">🐱🏡💕</div>
+    <h1>Meowturity</h1>
+    <div class="wsub">Litter by Litter</div>
+    <p class="wtxt">A tiny kitten is waiting for a loving home.</p>
+    <p class="wtxt">You'll live a whole cat life: from a little furball to a wise old cat. Eat, nap, play, get into mischief, win the hearts of Mary and Jake… and maybe have kittens of your own.</p>
+    <button class="big" id="welcomeGo">Adopt a kitten 🐾</button>
+  </div>
+</div>
 <div id="create" class="overlay">
   <div class="card">
     <h1>🐾 Meowturity: Litter by Litter</h1>
@@ -5825,7 +5843,10 @@ function renderSpeed(){
     b.onclick = () => { if (v === 0) paused = !paused; else { speedMul = v; paused = false; } renderSpeed(); };
     el.appendChild(b);
   }
+  // 2026-12-01: speed button right on the map: x1 → x2 → x4 → x1 (paused shows ⏸)
+  const sb = $('speedBtn'); if (sb) sb.textContent = paused ? '⏸' : '⏩ x' + speedMul;
 }
+$('speedBtn').onclick = () => { if (paused) paused = false; else speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 4 : 1; renderSpeed(); };
 renderSpeed();
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
@@ -5904,7 +5925,8 @@ function renderCreate(){
   mk('o-coat', Object.entries(COATS).map(([k, c]) => [k, c.name, swatchBg(k)]), 'coat', true);
   mk('o-fur', [['short', 'Short-haired'], ['long', 'Fluffy long-haired']], 'fur');
   mk('o-eye', Object.entries(EYES).map(([k, c]) => [k, k[0].toUpperCase() + k.slice(1), c]), 'eye', true);
-  mk('o-trait', Object.entries(TRAITS).map(([k, t]) => [k, `${t.icon} ${t.label}`]), 'trait');
+  mk('o-trait', Object.entries(TRAITS).filter(([k]) => k !== 'brave').map(   // 2026-12-01: Brave hidden from the choice (Kateryna), still exists for old saves
+    ([k, t]) => [k, `${t.icon} ${t.label}`]), 'trait');
   if (window.CAT_TEST){ $('testOnly').style.display = 'block'; mk('o-start', [['kitten', '🍼 Kitten (full life)'], ['teen', '🐱 Teen'], ['adult', '🐈 Adult']], 'startAge'); }
   else CHOICE.startAge = 'kitten';
   $('traitDesc').textContent = `${COATS[CHOICE.coat].name}, ${CHOICE.fur === 'long' ? 'fluffy' : 'short-haired'}. ${TRAITS[CHOICE.trait].desc}`;
@@ -6005,7 +6027,9 @@ function showLifeSummary(){
 // =====================================================================
 addEventListener('beforeunload', saveGame);
 fit(); buildStatic();
-openCreate();
+// 2026-12-01: a first-time visitor sees a short welcome slide before choosing the kitten
+if (readSave()) openCreate(); else setOverlay('welcome', true);
+$('welcomeGo').onclick = () => { setOverlay('welcome', false); openCreate(); };
 let last = performance.now(), panelT = 0, saveT = 20;
 function loop(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -6199,13 +6223,13 @@ function startIntro(){
   // the owners come to the kitten: one on each side, facing it
   owners.forEach((o, i) => {
     // Mary a bit higher on the left, Jake a bit lower on the right, so their speech bubbles don't overlap
-    const sx = i ? 1 : -1, dy = i ? 0.45 : -0.9;
+    const sx = i ? 1 : -1, dy = -0.95;   // both stand a little ABOVE the kitten, so their bubbles never cover it
     Object.assign(o, { x: cat.x + sx * 1.4 * T, y: cat.y + dy * T, z: 0, pts: [], state: 'idle', idleT: 6, task: null, sitting: false, item: null });
     o.dir = Math.atan2(cat.y - o.y, cat.x - o.x);
   });
   cat.dir = PI / 2; cat.idleT = 6;
-  say(owners[0], `Welcome home, ${nm}! 🏡`, 9);
-  say(owners[1], `We're so happy you're here! 💕`, 9);
+  say(owners[0], `Welcome home! 🏡`, 9);
+  say(owners[1], `Hi, ${nm}! 💕`, 9);
   // camera close to the little group
   setFollow(false); zoom = Math.max(minZoom(), Math.min(3.2, minZoom() * 3.2));
   camX = cat.x - cssW / zoom / 2; camY = cat.y - cssH * 0.3 / zoom; clampCam();   // the group sits above the card

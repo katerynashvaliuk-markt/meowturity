@@ -67,6 +67,16 @@
   .wcard .big{width:100%;margin-top:20px;font-size:19px}
   .wcard .big.ghost{margin:10px 0 0;font-size:17px}
   #create .card{max-width:760px}   /* 2026-12-01: no big empty space on the right */
+  .sLead{color:#5a3b22;font-size:15px}
+  .sGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .sChip{background:#f6e9d8;border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;color:#5a3b22;font-size:11.5px;line-height:1.2}
+  .sChip .sIc{font-size:20px}
+  .sChip b{font-size:16px;color:#9a5d2e}
+  .sMom{margin-top:10px;background:#fff3e3;border-radius:10px;padding:8px 10px;text-align:left;color:#5a3b22;font-size:13.5px;line-height:1.6}
+  .sMomT{font-weight:700;color:#9a5d2e;margin-bottom:2px}
+  .sMom small{color:#9a7a5e}
+  .sSmall{margin-top:8px;font-size:12px;color:#9a7a5e}
+  .sEnd{margin-top:8px;color:#7a5236}
   .cgrid{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:14px}
   #preview{width:300px;height:250px;background:radial-gradient(circle at 50% 60%,#f1e2cc,#d9c2a2);border-radius:14px}
   .card label{display:block;font-weight:700;margin:10px 0 5px;font-size:13px;color:#7a5236}
@@ -235,6 +245,17 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
 /* bigger cats: the picture is drawn 32% wider and its empty sides are cut off */
 #create .cgrid > div:first-child{overflow:hidden}
 #preview{width:116%;margin-left:-8%;height:25dvh;clip-path:inset(0 6.9% round 10px);border-radius:0}
+/* life summary on the phone: fits one screen */
+#summary .card{padding:10px 12px 12px}
+#summary h1{font-size:21px}
+.sLead{font-size:13.5px}
+.sGrid{gap:4px;margin-top:6px}
+.sChip{padding:4px 2px;font-size:10.5px}
+.sChip .sIc{font-size:17px}
+.sChip b{font-size:14px}
+.sMom{font-size:12.5px;padding:6px 8px;margin-top:6px;line-height:1.5}
+.sSmall,.sEnd{margin-top:5px;font-size:12px}
+#summary .big{font-size:14.5px;padding:10px 4px}
 </style>
 </head>
 <body>
@@ -379,10 +400,11 @@ html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-tap-high
 
 <div id="summary" class="overlay">
   <div class="card" style="max-width:560px;text-align:center">
-    <h1 id="sumTitle">🌈</h1>
-    <div id="sumBody" style="margin-top:12px;line-height:1.7"></div>
-    <div id="sumKids" style="margin-top:12px"></div>
-    <button class="big" id="sumBtn">Adopt a new kitten</button>
+    <canvas id="sumPv" width="600" height="250" style="width:100%;max-width:560px;border-radius:14px;background:linear-gradient(#fdf1e2,#f1dcc2)"></canvas>
+    <h1 id="sumTitle" style="margin-top:8px">🌈</h1>
+    <div id="sumBody" style="margin-top:6px;line-height:1.5"></div>
+    <div id="sumKids" style="margin-top:10px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="big ghost" id="sumPhoto" style="flex:1;margin:0">📸 Save a memory photo</button><button class="big" id="sumBtn" style="flex:1;margin:0">Adopt a new kitten</button></div>
   </div>
 </div>
 
@@ -6455,6 +6477,7 @@ function loop(now){
   if (shown('create')) drawPreview();
   if (shown('stageup')) drawStageUp();
   if (shown('family')) drawFamilyPv();
+  if (shown('summary')) drawSummaryPv();
   panelT -= dt; if (panelT <= 0){ updatePanel(); panelT = 0.2; }
   saveT -= dt; if (saveT <= 0){ saveGame(); saveT = 20; }
   requestAnimationFrame(loop);
@@ -6651,6 +6674,188 @@ $('introGo').onclick = () => {
   say(owners[0], `Welcome home! 🏡`, 5); say(owners[1], `Hi, ${N()}! 💕`, 5);
   $('intro').style.display = 'none'; introOn = false; setFollow(true);
   if (tipsDue()){ lsSet(HELP_KEY, '1'); tut = { i: 1 }; renderTip(); }   // the welcome words were already in the card
+};
+
+// ---- 106-farewell.js ----
+// =====================================================================
+//  FAREWELL 2.0 (2026-12-01, Kateryna): a gentle goodbye
+//  - the owners stand apart and say DIFFERENT words, one after another
+//  - soft sad music with little bells while the cat walks the rainbow
+//  - the life is remembered: best moments are collected while playing
+//  - a warmer summary: the cat with a rainbow, stats as icons, best moments,
+//    and a "📸 Save a memory photo" button
+// =====================================================================
+
+// ---------- best moments of the life (collected while playing) ----------
+const MOMENT_STATS = [
+  ['prey', '🐭', () => 'Caught the very first mouse'],
+  ['gifts', '🎁', () => 'Brought the first gift to Mary and Jake'],
+  ['friendsMade', '💚', () => { const f = yardCats.find(c => c.f >= 60); return f ? `Made a first friend: ${f.name}` : 'Made a first friend'; }],
+  ['zoomies', '🌀', () => 'Had the first crazy zoomies'],
+  ['rescues', '🛑', () => 'Was stopped from danger and stayed safe'],
+  ['fightsWon', '💪', () => 'Won the first fight in the yard'],
+  ['kittens', '🍼', () => `Became a ${pr('dad', 'mom')} of ${profile.stats.kittens} kitten${profile.stats.kittens > 1 ? 's' : ''}`],
+];
+function addMoment(icon, text){
+  profile.moments = profile.moments || [];
+  if (profile.moments.length >= 14) return;
+  profile.moments.push({ icon, text, age: catAgeText() });
+}
+function momentsTick(){
+  if (!profile || !profile.alive) return;
+  profile.stats = profile.stats || {};
+  // the first time: remember what already happened, so old saves don't get fake "firsts"
+  if (!profile.mSeen){ profile.mSeen = { stage: stage() }; for (const [k] of MOMENT_STATS) profile.mSeen[k] = profile.stats[k] || 0; return; }
+  const ms = profile.mSeen;
+  for (const [k, icon, text] of MOMENT_STATS){
+    const v = profile.stats[k] || 0;
+    if (!ms[k] && v > 0) addMoment(icon, text());
+    ms[k] = v;
+  }
+  const st = stage();
+  if (st !== ms.stage){
+    if (st === 'teen') addMoment('🐱', 'Grew from a kitten into a teen');
+    else if (st === 'adult') addMoment('🐈', 'Became a grown-up cat');
+    else if (st === 'senior') addMoment('👑', 'Became a wise old cat');
+    ms.stage = st;
+  }
+  if (profile.preg && !ms.love){ ms.love = true; addMoment('💕', `Fell in love with ${profile.preg.father}`); }
+}
+const _shopTickF = shopTick;
+shopTick = function(gdt){ _shopTickF(gdt); momentsTick(); };
+
+// ---------- soft sad music with bells ----------
+function sfxFarewell(){
+  if (!ready()) return;
+  const t = actx.currentTime + 0.1;
+  const N_ = { E3: 164.8, F3: 174.6, A3: 220, C4: 261.6, E4: 329.6, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3 };
+  // warm pad chords: Am – F – C – Am
+  const chords = [[0, ['A3', 'C4', 'E4']], [2.4, ['F3', 'A3', 'C4']], [4.8, ['C4', 'E4', 'G4']], [7.2, ['A3', 'C4', 'E4']]];
+  for (const [d, ns] of chords) for (const n of ns) tone(t + d, 'sine', N_[n], N_[n], 2.6, 0.035, 900);
+  // a slow, simple melody
+  const mel = [[0, 'E5'], [0.8, 'D5'], [1.6, 'C5'], [2.4, 'A4'], [3.6, 'C5'], [4.4, 'B4'], [5.2, 'G4'], [6.4, 'A4'], [7.4, 'E4']];
+  for (const [d, n] of mel) tone(t + d, 'triangle', N_[n], N_[n], 1.4, 0.06, 2200);
+  // little bells
+  for (const d of [0.4, 2.8, 5.0, 7.6]) { tone(t + d, 'sine', 1568, 1568, 1.8, 0.03); tone(t + d + 0.12, 'sine', 2093, 2093, 1.5, 0.02); }
+}
+
+// ---------- the farewell on the rainbow ----------
+const FAREWELL_LINES = ['We will miss you so much… 😢', 'Goodbye, sweet {N} 🌈', 'Thank you for everything, little one 💕', 'You were the best cat ever 💕', 'Run free over the rainbow, {N} 🌈'];
+endOfLife = function(){
+  if (passing) return;
+  catStop(); cat.onProp = null; cat.z = 0; cat.jump = null; cat.carriedBy = null; cat.hidden = false;
+  passing = { t: 0, x: cat.x, y: cat.y, said: 0 };
+  // the owners stand on both sides of the rainbow, far enough apart for their words
+  const home = owners.filter(o => !gone(o)), spots = [[-34, 46], [214, 46]];
+  home.forEach((o, i) => {
+    Object.assign(o, { pts: [], state: 'idle', idleT: 30, task: null, sitting: false, item: null, z: 0, say: null });
+    o.x = passing.x + spots[i][0]; o.y = passing.y + spots[i][1];
+    o.dir = Math.atan2(passing.y - 40 - o.y, passing.x + 90 - o.x);
+  });
+  const lines = FAREWELL_LINES.slice().sort(() => Math.random() - 0.5).map(s => s.replace('{N}', N()));
+  passing.queue = home.map((o, i) => ({ o, text: lines[i], at: 0.8 + i * 3 }));
+  log(`🌈 ${N()} is crossing the rainbow bridge…`);
+  sfxFarewell();
+};
+passingTick = function(gdt){
+  passing.t += gdt / Math.max(1, effMul);
+  if (Math.random() < 0.3) emit(passing.x + rnd(-30, 210), passing.y - rnd(20, 110), 'sparkle');
+  for (const q of passing.queue) if (!q.done && passing.t >= q.at){ q.done = true; say(q.o, q.text, 3.6); }
+  for (const o of owners) if (o.say){ o.say.t -= gdt / Math.max(1, effMul); if (o.say.t <= 0) o.say = null; }
+  if (passing.t >= 9){ passing = null; showLifeSummary(); }
+};
+
+// ---------- the summary ----------
+function lifeTitle(){ return profile.wb > 0.75 ? 'a deeply loved family cat' : profile.wb > 0.55 ? 'a happy house cat' : 'a cat who had some tough days'; }
+showLifeSummary = function(){
+  profile.alive = false; clearSave();
+  const st = profile.stats || {}, friends = yardCats.filter(c => c.f >= 60).map(c => c.name);
+  const chip = (ic, v, l) => `<div class="sChip"><div class="sIc">${ic}</div><b>${v}</b><span>${l}</span></div>`;
+  const mom = (profile.moments || []).slice(-6);
+  $('sumTitle').textContent = `🌈 Thank you, ${profile.name}`;
+  $('sumBody').innerHTML =
+    `<div class="sLead">${profile.name} was <b>${lifeTitle()}</b> and lived to <b>${catAgeText()}</b> in cat years.</div>` +
+    `<div class="sGrid">` +
+      chip('🍼', st.kittens || 0, 'kittens') + chip('💚', friends.length, friends.length === 1 ? 'friend' : 'friends') +
+      chip('🐭', st.prey || 0, 'prey caught') + chip('🎁', st.gifts || 0, 'gifts') +
+      chip('🌀', st.zoomies || 0, 'zoomies') + chip('🛑', st.rescues || 0, 'dangers stopped') +
+      chip('👪', profile.gen || 1, 'generation') + chip('💕', Math.round(S.love), "owners' love") +
+    `</div>` +
+    (mom.length ? `<div class="sMom"><div class="sMomT">🌟 Best moments</div>${mom.map(m => `<div>${m.icon} ${m.text} <small>(${m.age})</small></div>`).join('')}</div>` : '') +
+    `<div class="sSmall">⚔️ fights ${st.fightsWon || 0}/${st.fightsLost || 0} · 💦 accidents ${st.accidents || 0} · 😾 scolded ${st.scolds || 0} · 💔 broken ${st.broken || 0}</div>` +
+    `<div class="sEnd"><i>Mary and Jake will always remember ${pr('him', 'her')}. 💕</i></div>`;
+  famSummaryButtons();
+  setOverlay('summary', true);
+};
+
+// the cat with a rainbow at the top of the summary (drawn every frame while it is open)
+function drawSummaryPv(){
+  const cv2 = $('sumPv'); if (!cv2 || !profile) return;
+  const g = cv2.getContext('2d'), t = performance.now() / 1000, W = cv2.width, H = cv2.height;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  drawMemoryScene(g, W / 2, H - 24, 4.4, t);
+}
+function drawMemoryScene(g, cx, cy, zoomK, t){
+  const cols = ['#ff8a8a', '#ffc078', '#ffe58a', '#8ce99a', '#74c0fc', '#91a7ff', '#e599f7'];
+  const R = 70 * zoomK / 3.4;
+  g.save(); g.globalAlpha = 0.85; g.lineWidth = 9 * zoomK / 3.4;
+  cols.forEach((c, i) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy - 6, R + 40 * zoomK / 3.4 - i * 9 * zoomK / 3.4, PI, 2 * PI); g.stroke(); });
+  g.restore();
+  for (let i = 0; i < 7; i++){   // floating hearts and sparkles
+    const a = t * 0.6 + i * 0.9, x = cx + Math.sin(a * 1.3 + i) * R * 1.5, y = cy - 30 - ((t * 18 + i * 37) % (R * 1.6));
+    g.globalAlpha = 0.6; g.font = `${12 * zoomK / 3.4 + 6}px system-ui`; g.textAlign = 'center'; g.fillText(i % 2 ? '✨' : '💕', x, y); g.globalAlpha = 1;
+  }
+  drawCat(g, cx, cy, 0, catLook(), { sit: true, zoom: zoomK, facing: 1, weight: profile.weight ?? 0.3, happy: true });
+}
+
+// ---------- 📸 a memory photo to keep or share ----------
+function makeMemoryPhoto(){
+  const W = 800, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff3e3'); bg.addColorStop(1, '#f3d9bd'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = '#9a5d2e';
+  g.font = 'bold 34px system-ui'; g.fillText('Forever in our hearts 🌈', W / 2, 80);
+  drawMemoryScene(g, W / 2, 470, 6.2, 1.2);
+  g.fillStyle = '#7a4520'; g.font = 'bold 64px system-ui'; g.fillText(profile.name, W / 2, 570);
+  g.fillStyle = '#9a6a46'; g.font = '28px system-ui'; g.fillText(`${catAgeText()} in cat years · ${lifeTitle()}`, W / 2, 615);
+  const st = profile.stats || {};
+  g.font = '30px system-ui'; g.fillStyle = '#5a3b22';
+  g.fillText(`🍼 ${st.kittens || 0}   🐭 ${st.prey || 0}   🎁 ${st.gifts || 0}   🌀 ${st.zoomies || 0}   💕 ${Math.round(S.love)}`, W / 2, 675);
+  g.font = '25px system-ui'; g.fillStyle = '#6b4a2e';
+  (profile.moments || []).slice(-4).forEach((m, i) => g.fillText(`${m.icon} ${m.text}`, W / 2, 740 + i * 42));
+  g.font = 'italic 24px system-ui'; g.fillStyle = '#9a6a46'; g.fillText(`Mary and Jake will always remember ${pr('him', 'her')} 💕`, W / 2, 930);
+  g.font = 'bold 20px system-ui'; g.fillStyle = '#c7793a'; g.fillText('Meowturity: Litter by Litter', W / 2, 970);
+  c.toBlob(async blob => {
+    if (!blob) return;
+    const name = `${profile.name}-memory.png`, file = new File([blob], name, { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: `${profile.name} 🌈` }); return; } } catch (e) {}
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
+$('sumPhoto').onclick = makeMemoryPhoto;
+
+// ---------- a happy little tune when the new kitten arrives home (2026-12-01) ----------
+function sfxWelcome(){
+  if (!ready()) return;
+  const t = actx.currentTime + 0.15;
+  const F = { C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784, A5: 880, C6: 1046.5, C4: 261.6, E4: 329.6, G4: 392, F4: 349.2, A4: 440 };
+  // bouncy melody (major key)
+  const mel = [[0, 'C5'], [0.15, 'E5'], [0.3, 'G5'], [0.5, 'C6'], [0.8, 'A5'], [0.95, 'G5'], [1.1, 'E5'], [1.35, 'F5'], [1.5, 'A5'], [1.7, 'G5'], [2.0, 'C6']];
+  for (const [d, n] of mel) tone(t + d, 'triangle', F[n], F[n], d === 2.0 ? 0.9 : 0.22, 0.08, 3200);
+  // soft chords underneath
+  for (const [d, ns] of [[0, ['C4', 'E4', 'G4']], [0.8, ['F4', 'A4', 'C5']], [1.5, ['G4', 'C5', 'E5']], [2.0, ['C4', 'E4', 'G4']]])
+    for (const n of ns) tone(t + d, 'sine', F[n], F[n], 0.7, 0.03, 1500);
+  // sparkle bells at the end + a happy kitten mew
+  for (const d of [2.05, 2.2, 2.35]) tone(t + d, 'sine', 2093 + (d - 2) * 2000, 2093 + (d - 2) * 2000, 0.6, 0.025);
+  setTimeout(() => sfxMeow(1.8, 0.3), 2700);
+}
+const _startIntroF = startIntro;
+startIntro = function(){
+  _startIntroF();
+  // the sound system may still be waking up right after the tap: wait for it, then play
+  try { audioInit(); } catch (e) {}
+  if (actx && actx.state !== 'running' && !muted) actx.resume().then(sfxWelcome).catch(() => {}); else sfxWelcome();
 };
 
 // ---- 11-audio.js ----
@@ -7019,6 +7224,9 @@ function sfxSqueak(n = 1){
 
 // Adopt + Continue buttons side by side on the phone
 (function(){ const s = $('startBtn'), c = $('contBtn'), w = document.createElement('div'); w.className = 'mBtns'; s.parentNode.insertBefore(w, s); w.appendChild(s); w.appendChild(c); })();
+
+// life summary: shorter button labels on the phone
+(function(){ $('sumPhoto').textContent = '📸 Memory photo'; $('sumBtn').textContent = 'New kitten 🐾'; })();
 
 </script>
 </body>

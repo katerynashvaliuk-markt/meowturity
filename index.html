@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cat Life</title>
+<title>Meowturity: Litter by Litter</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#1f1916;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#f6ead9;overflow:hidden}
@@ -18,8 +18,13 @@
   #who{font-size:18px;font-weight:700}
   #who small{font-weight:400;color:#d9c6ae;font-size:13px;display:block;margin-top:2px}
   h3{margin:14px 0 6px;font-size:13px;color:#ffc98a;text-transform:uppercase;letter-spacing:.5px}
-  #clock{font-size:15px;font-weight:600;margin-top:8px}
-  #where,#status{color:#d9c6ae;margin-top:3px}
+  #clock{font-size:14px;font-weight:600;margin-top:8px}
+  #status{color:#d9c6ae;margin-top:3px}
+  #bars{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+  #bars .bar{margin:3px 0}
+  #more{margin-top:14px;background:#2a211b;border-radius:10px;padding:8px 10px}
+  #more summary{cursor:pointer;font-size:13px;color:#ffc98a;font-weight:600}
+  #more[open] summary{margin-bottom:4px}
   .hint{font-size:12px;color:#bfa98f;background:#2a211b;border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.45}
   .bar{margin:5px 0}
   .bar .lbl{display:flex;justify-content:space-between;font-size:13px}
@@ -35,7 +40,7 @@
   .toggle{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#e8d5bd}
   .row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #47392f;font-size:13px}
   .row span:last-child{text-align:right;color:#e8d5bd}
-  #log div{padding:4px 0;border-bottom:1px solid #47392f;font-size:13px;color:#d9c6ae}
+  #log div,#logAll div{padding:4px 0;border-bottom:1px solid #47392f;font-size:13px;color:#d9c6ae}
   #log div:first-child{color:#fff;font-weight:600}
   #newGame{margin-top:14px;width:100%;text-align:center;background:#4a3a31}
   #menu{position:fixed;display:none;z-index:30;background:#fff8ee;color:#3a2a20;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:6px;min-width:230px;max-height:80vh;overflow:auto}
@@ -75,6 +80,23 @@
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
   .tabs button{padding:5px 9px;font-size:12px}
   .tabs button.on{background:#c7793a}
+  #tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(480px,calc(100% - 20px));background:#fff8ee;color:#3a2a20;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:5;display:none;font-size:15px;line-height:1.45;border:3px solid #ffd54a}
+  #tip b{color:#9a5d2e}
+  #tip .tipb{display:flex;align-items:center;gap:8px;margin-top:8px}
+  #tip .tipb span{flex:1;font-size:12px;color:#9a7a5e}
+  #tip button{background:#c7793a;color:#fff;padding:6px 12px;font-size:14px}
+  #tip button.ghost{background:#eadbc7;color:#5a3b22;margin:0}
+  #intro{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);width:min(540px,calc(100% - 20px));background:#fff8ee;color:#3a2a20;border-radius:16px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.55);z-index:6;display:none;font-size:15px;line-height:1.5;border:3px solid #ffd54a}
+  #intro h2{margin:0 0 6px;color:#9a5d2e;font-size:22px}
+  #intro p{margin:6px 0 0}
+  #intro b{color:#9a5d2e}
+  #intro .big{margin-top:12px;width:100%}
+  .tutGlow{outline:3px solid #ffd54a;outline-offset:3px;border-radius:8px;animation:tg .8s infinite alternate}
+  @keyframes tg{from{outline-color:#ffd54a}to{outline-color:rgba(255,213,74,.15)}}
+  .help{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:14px}
+  .help div{background:#f6e9d8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;color:#5a3b22}
+  .help div b{display:block;color:#9a5d2e;font-size:15px;margin-bottom:2px}
+  #helpBtn2{width:100%;text-align:center;margin-top:8px;background:#5a4636}
   @media (max-width:820px){
     #wrap{flex-direction:column;padding:6px;gap:6px}
     #panel{width:100%;height:40%}
@@ -88,7 +110,10 @@
   <div id="view">
     <canvas id="c"></canvas>
     <div id="ffbadge">⏩ Night fast-forward</div>
+    <div id="tip"><div id="tipTxt"></div><div class="tipb"><span id="tipN"></span><button id="tipSkip" class="ghost">Skip tips</button><button id="tipNext">Next ›</button></div></div>
+    <div id="intro"><h2 id="introT"></h2><div id="introB"></div><button class="big" id="introGo">Start my cat life! 🐾</button></div>
     <div id="camui">
+      <button id="helpBtn" title="How to play">❓</button>
       <button id="findCat" title="Find the cat (C)">🐈</button>
       <button id="mute" title="Sound on/off (M)">🔊</button>
       <button id="zoomOut" title="Zoom out (−)">−</button>
@@ -101,34 +126,38 @@
     <div id="who"></div>
     <div id="grow" class="bar"></div>
     <div id="clock"></div>
-    <div id="where"></div>
     <div id="status"></div>
     <div id="ptsRow" class="pts"></div>
-    <div class="hint">Click <b>objects, owners, cats and critters</b> for actions. Click the floor to walk, <b>double-click to run</b>. Scroll or pinch to zoom, drag to look around.</div>
     <h3>🎯 Today's goals</h3>
     <div id="quests"></div>
     <button id="shopBtn">🛒 Shop: spend your points</button>
     <h3>Needs</h3>
     <div id="catTabs" class="tabs"></div>
     <div id="bars"></div>
+    <div id="home" class="pts"></div>
     <h3>Quick commands</h3>
     <div id="btns"></div>
-    <label class="toggle"><input type="checkbox" id="freewill" checked> Free will (the cat decides things on its own)</label>
-    <div id="speed"></div>
-    <h3>Owners</h3>
-    <div id="owners"></div>
-    <h3>Neighborhood cats</h3>
-    <div id="cats"></div>
-    <h3>Events</h3>
+    <h3>Latest news</h3>
     <div id="log"></div>
-    <button id="newGame">🐾 Adopt a new kitten</button>
+    <details id="more"><summary>More: settings, owners, neighbors, all news</summary>
+      <label class="toggle"><input type="checkbox" id="freewill" checked> Free will (the cat decides things on its own)</label>
+      <div id="speed"></div>
+      <h3>Owners</h3>
+      <div id="owners"></div>
+      <h3>Neighborhood cats</h3>
+      <div id="cats"></div>
+      <h3>All news</h3>
+      <div id="logAll" class="logl"></div>
+      <button id="helpBtn2">❓ How to play</button>
+      <button id="newGame">🐾 Adopt a new kitten</button>
+    </details>
   </div>
 </div>
 <div id="menu"></div>
 
 <div id="create" class="overlay">
   <div class="card">
-    <h1>🐾 Cat Life</h1>
+    <h1>🐾 Meowturity: Litter by Litter</h1>
     <p>Adopt your kitten and raise it from a tiny furball to a wise old cat.</p>
     <div class="cgrid">
       <div>
@@ -151,6 +180,25 @@
   </div>
 </div>
 
+<div id="help" class="overlay">
+  <div class="card">
+    <h1>🐾 How to play</h1>
+    <p><b>You are the cat!</b> Live a whole cat life with Mary and Jake: from a tiny kitten to a wise old cat, and maybe kittens of your own.</p>
+    <div class="help">
+      <div><b>👆 Click your cat</b>See everything your cat can do: eat, nap, play, groom, cuddle, explore…</div>
+      <div><b>🗺 Click the floor</b>Your cat walks there. Double-click to run. Drag to move the map, mouse wheel to zoom.</div>
+      <div><b>🛋 Click things & people</b>Bowl, litter box, sofa, toys, Mary and Jake. Ask the owners to fill the bowl or clean the litter box!</div>
+      <div><b>📊 Watch the needs</b>The bars on the right: food, water, sleep, fun… Green = good, red = your cat needs help.</div>
+      <div><b>⭐ Goals & shop</b>Finish 3 daily goals to earn points. Spend them in the 🛒 Shop on toys, treats and gadgets.</div>
+      <div><b>😼 Be good… or not</b>Scratching the sofa or knocking things off makes the owners grumpy. Cuddles and gifts make them love you.</div>
+      <div><b>⚠️ Danger!</b>Kittens get into risky things. When you see the red DANGER tag, click your cat and press 🛑 Stop.</div>
+      <div><b>😺 Free will</b>Your cat also lives on its own. Turn “Free will” off in the panel if you want to decide everything.</div>
+      <div><b>⌨️ Shortcuts</b>Keys 1–4 = quick commands, Space = pause, 🐈 = find your cat, ❓ = these rules again.</div>
+    </div>
+    <button class="big" id="helpStart">Got it!</button>
+    <button class="big ghost" id="helpTipsAgain">🔁 Show the tips with arrows again</button>
+  </div>
+</div>
 <div id="family" class="overlay">
   <div class="card" style="max-width:700px;text-align:center">
     <h1 id="famTitle"></h1>
@@ -2144,6 +2192,7 @@ function questsTick(){
   }
 }
 function questEvent(ev, k = 1){
+  tutEvent(ev);
   if (!profile || !profile.quests) return;
   for (const q of profile.quests.list){
     if (q.done) continue;
@@ -5468,6 +5517,7 @@ function draw(){
 
   // ---------- screen-space labels ----------
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawTutArrow(ctx);
   const zz = 'z'.repeat(1 + Math.floor(performance.now() / 450) % 3);
   for (const o of owners){
     if (gone(o)) continue;
@@ -5681,6 +5731,7 @@ function handleClick(e){
   if (!profile || !profile.alive) return;
   const w = toWorld(e.offsetX, e.offsetY), h = hitTest(w);
   if (selKid){ kidClick(e, w, h); return; }
+  tutEvent(!h ? 'walk' : h.ref === cat ? 'clickCat' : owners.includes(h.ref) ? 'clickOwner' : 'clickThing');
   if (h){
     const items = h.acts();
     if (items.length === 1 && items[0][1]) wrap(items[0][1])();
@@ -5743,7 +5794,7 @@ addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(f
 //  SIDE PANEL
 // =====================================================================
 const barDefs = [['hunger', '🍗 Fullness'], ['hydration', '💧 Hydration'], ['hygiene', '🧼 Hygiene'], ['bladder', '🚽 Bladder'], ['energy', '⚡ Energy'], ['joy', '😺 Happiness'],
-                 ['health', '❤️ Health'], ['love', "💕 Owners' love"], ['strength', '💪 Strength']];
+                 ['health', '❤️ Health'], ['love', "💕 Owners' love"]]; // 2026-12-01: strength moved to the points line (compact panel)
 $('bars').innerHTML = barDefs.map(([k, n]) =>
   `<div class="bar" id="bw-${k}"><div class="lbl"><span>${n}</span><span id="v-${k}"></span></div><div class="track"><div class="fill" id="b-${k}"></div></div></div>`).join('');
 const QUICK = [
@@ -5793,27 +5844,27 @@ function updatePanel(){
   { const a = ageDays(), b = { kitten: [0, 2, 'Teen'], teen: [2, 4, 'Adult'], adult: [4, 11, 'Mature'] }[stage()];
     const pc = b ? clamp((a - b[0]) / (b[1] - b[0]) * 100, 0, 100) : 0;
     $('grow').innerHTML = b ? `<div class="lbl"><span>🌱 Growing up → ${b[2]}</span><span>${Math.floor(pc)}%</span></div><div class="track"><div class="fill" style="width:${pc}%;background:#8fc7ff"></div></div>` : ''; }
-  $('ptsRow').innerHTML = `⭐ <b>${profile.points || 0}</b> points &nbsp;·&nbsp; ⚖️ ${weightLabel()}${stage() === 'kitten' ? ` &nbsp;·&nbsp; 🚽 litter training ${Math.min(3, profile.litterSkill || 0)}/3` : ''}${familyLine()}`;
+  $('ptsRow').innerHTML = `⭐ <b>${profile.points || 0}</b> points &nbsp;·&nbsp; 💪 strength ${Math.round(S.strength)} &nbsp;·&nbsp; ⚖️ ${weightLabel()}${stage() === 'kitten' ? ` &nbsp;·&nbsp; 🚽 litter training ${Math.min(3, profile.litterSkill || 0)}/3` : ''}${familyLine()}`;
   if (profile.quests) $('quests').innerHTML = profile.quests.list.map(q => { const d = QDEF[q.id]; return `<div class="row"><span>${q.done ? '✅' : '⬜'} ${d.text}</span><span>${q.done ? '+' + qPts(d) + '⭐' : q.c + '/' + d.n}</span></div>`; }).join('')
     + `<div class="row"><span>${profile.quests.clean ? '⬜' : '❌'} Bonus: no accidents or scolding today</span><span>+15⭐</span></div>`;
   const h = hour(), hh = Math.floor(h), mm = Math.floor(totalMin % 60);
-  $('clock').textContent = `${h >= 7 && h < 20 ? '☀️' : '🌙'} ${WEEK[weekday()]}, day ${day()} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const [x, y] = tileOf(cat);
-  $('where').textContent = `📍 ${roomAt(x, y)}${onTree() ? ', up in the tree 🌳' : ''}`;
+  $('clock').textContent = `${h >= 7 && h < 20 ? '☀️' : '🌙'} ${WEEK[weekday()]}, day ${day()} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · 📍 ${roomAt(x, y)}${onTree() ? ' (tree 🌳)' : ''}`;
   $('status').textContent = `🐈 ${cat.status}`;
   for (const [k] of barDefs){
     const v = S[k], el = $('b-' + k);
     el.style.width = v + '%';
-    el.style.background = k === 'strength' ? '#d58a3b' : v > 60 ? '#5cc46a' : v > 30 ? '#e8b740' : '#e0533f';
+    el.style.background = v > 60 ? '#5cc46a' : v > 30 ? '#e8b740' : '#e0533f';
     $('v-' + k).textContent = Math.round(v);
   }
   kidPanel();
+  $('home').innerHTML = `🥣 Bowl <b>${bowl}/2</b>${owns('feeder') ? ' (auto)' : ''} &nbsp;·&nbsp; 🚽 Litter ${owns('smartlitter') ? 'self-cleaning ✨' : litterDirt >= 3 ? '<b style="color:#ff9b8a">DIRTY! ask an owner</b>' : litterDirt >= 2 ? 'getting dirty' : 'clean'}`
+    + (profile.sick ? ` &nbsp;·&nbsp; <b style="color:#ff9b8a">🤒 sick</b>` : '');
   $('owners').innerHTML = owners.map(o => `<div class="row"><span>${o.fem ? '👩' : '👨'} ${o.name}</span><span>${ownerStatus(o)}</span></div>`).join('')
-    + `<div class="row"><span>🥣 Food in bowl</span><span>${bowl}/2${owns('feeder') ? ' (auto)' : ''}</span></div><div class="row"><span>🚽 Litter box</span><span>${owns('smartlitter') ? 'self-cleaning ✨' : litterDirt >= 3 ? '<b style="color:#ff9b8a">DIRTY! ask to clean</b>' : litterDirt >= 2 ? 'getting dirty' : 'clean'}</span></div>`
-    + (profile.sick ? `<div class="row"><span>🤒 Health</span><span><b style="color:#ff9b8a">sick, needs the vet</b></span></div>` : '') + `<div class="row"><span>🚪 Front door</span><span>${door.open ? 'open' : 'closed'}</span></div>`;
+    + `<div class="row"><span>🚪 Front door</span><span>${door.open ? 'open' : 'closed'}</span></div>`;
   $('cats').innerHTML = yardCats.map(c =>
     `<div class="row"><span>${c.name} <small style="opacity:.6">${PERS[c.pers]}</small>${c.visible ? ' 📍' : ''}</span><span>${relText(c.f)} · ${Math.round(c.f)}</span></div>`).join('');
-  if (dirtyLog){ $('log').innerHTML = logLines.map(l => `<div>${l}</div>`).join(''); dirtyLog = false; }
+  if (dirtyLog){ $('log').innerHTML = logLines.slice(0, 3).map(l => `<div>${l}</div>`).join(''); $('logAll').innerHTML = logLines.map(l => `<div>${l}</div>`).join(''); dirtyLog = false; }
 }
 
 // =====================================================================
@@ -5903,6 +5954,7 @@ $('startBtn').onclick = () => {
   log(`🏡 ${name} arrived at ${pr('his', 'her')} new home! Mary and Jake are so happy.`);
   if (!startDays) log(`🍼 ${name} is a kitten: no going outside yet, and accidents can happen.`);
   setOverlay('create', false); saveGame();
+  startIntro();
 };
 $('contBtn').onclick = () => {
   const d = readSave(); if (!d) return;
@@ -5914,6 +5966,7 @@ $('contBtn').onclick = () => {
   applyAllOwned();
   log(`👋 Welcome back, ${profile.name}!`);
   setOverlay('create', false);
+  afterAdoptHelp();
 };
 $('newGame').onclick = () => { if (profile && profile.alive && !confirm(`Start over? ${N()}'s progress will be lost.`)) return; openCreate(); };
 $('shopBtn').onclick = openShop;
@@ -5947,7 +6000,7 @@ openCreate();
 let last = performance.now(), panelT = 0, saveT = 20;
 function loop(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const playing = profile && profile.alive && !shown('create') && !shown('summary') && !shown('shop') && !shown('stageup') && !shown('family');
+  const playing = profile && profile.alive && !shown('create') && !shown('summary') && !shown('shop') && !shown('stageup') && !shown('family') && !shown('help') && !introOn;
   let ff = false;
   if (playing && !paused){
     ff = cat.sleep && isNight();
@@ -5968,6 +6021,198 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// ---- 105-help.js ----
+// =====================================================================
+//  HOW TO PLAY (2026-12-01): a welcome screen with the rules + step-by-step
+//  tips during the first minutes, so new players understand what to do.
+//  Shown once (remembered in localStorage); the ❓ buttons open the rules again.
+// =====================================================================
+const HELP_KEY = 'catlife_help_v1', DANGER_TIP_KEY = 'catlife_tip_danger';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// tips are due on the first game in this browser; in the TEST version always (so Kateryna can check them)
+const tipsDue = () => !!window.CAT_TEST || lsGet(HELP_KEY) !== '1';
+
+let tut = null;          // { i } = which tip step is showing, null = no tips
+let tipExtra = null;     // a one-off tip (danger) shown on top of the steps
+let tipGlowEl = null;
+
+// the steps. ev = what the player has to do to move on by itself (every step also has "Next")
+const TUT = [
+  { ev: '', welcome: true, text: () => `👋 <b>Welcome home, ${N()}!</b> For the first few minutes we'll show you short tips with arrows, so you learn how everything works. Just follow them!` },
+  { ev: 'clickCat', arrow: 'cat', text: () => `👆 Click on <b>${N()}</b> to see what ${pr('he', 'she')} can do.` },
+  { ev: 'walk', arrow: 'spot', text: () => `🗺 Click anywhere on the floor: ${N()} walks there. <b>Double-click</b> to run!` },
+  { ev: 'eat', arrow: 'bowl', text: () => `🍽 Snack time! Click the <b>food bowl</b> (follow the arrow), or press <b>🍽 Eat</b> (key 2) in the panel.` },
+  { ev: '', glow: 'bars', text: () => `📊 These bars are ${N()}'s <b>needs</b>. Green = all good, red = ${N()} needs your help.` },
+  { ev: 'clickOwner', arrow: 'owner', text: () => `👩 Click <b>Mary</b> or <b>Jake</b>: ask them to fill the bowl, clean the litter box or play with you.` },
+  { ev: 'litter', arrow: 'litter', text: () => stage() === 'kitten'
+      ? `🚽 When <b>Bladder</b> gets low, press <b>🚽 Litter box</b> (key 1). A kitten doesn't know the way yet: the owners carry ${pr('him', 'her')} there.`
+      : `🚽 When <b>Bladder</b> gets low, press <b>🚽 Litter box</b> (key 1). Accidents make the owners grumpy!` },
+  { ev: '', glow: 'quests', text: () => `⭐ Finish the <b>daily goals</b> to earn points, then spend them in the <b>🛒 Shop</b>.` },
+  { ev: '', glow: 'freewillRow', text: () => `😺 ${N()} also lives on ${pr('his', 'her')} own (<b>free will</b>). Turn it off under <b>More</b> if you want to decide everything. Press <b>❓</b> any time to read the rules again. Have fun!` },
+];
+
+function glowOn(id){
+  glowOff();
+  if (id === 'freewillRow') $('more').open = true;
+  const el = id === 'freewillRow' ? $('freewill').parentElement : id && $(id);
+  if (!el) return;
+  el.classList.add('tutGlow'); tipGlowEl = el;
+  try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+}
+function glowOff(){ if (tipGlowEl) tipGlowEl.classList.remove('tutGlow'); tipGlowEl = null; }
+
+function renderTip(){
+  const box = $('tip');
+  if (tipExtra){
+    $('tipTxt').innerHTML = tipExtra; $('tipN').textContent = '';
+    $('tipNext').textContent = 'Got it!'; $('tipSkip').style.display = 'none';
+    glowOff(); box.style.display = 'block'; return;
+  }
+  if (!tut || !profile){ box.style.display = 'none'; glowOff(); return; }
+  const s = TUT[tut.i];
+  $('tipTxt').innerHTML = s.text();
+  $('tipN').textContent = s.welcome ? '' : `Tip ${tut.i} of ${TUT.length - 1}`;
+  $('tipNext').textContent = s.welcome ? "Let's go! 🐾" : tut.i === TUT.length - 1 ? 'Start playing! 🐾' : 'Next ›';
+  $('tipSkip').textContent = s.welcome ? 'I know how to play' : 'Skip tips';
+  $('tipSkip').style.display = tut.i === TUT.length - 1 ? 'none' : '';
+  tut.spot = null;
+  glowOn(s.glow);
+  box.style.display = 'block';
+}
+function tutNext(){
+  if (tipExtra){ tipExtra = null; renderTip(); return; }
+  if (!tut) return;
+  tut.i++; tut.busy = false;
+  if (tut.i >= TUT.length) tut = null;
+  renderTip();
+}
+function tutStop(){ tut = null; tipExtra = null; renderTip(); }
+function startTips(){ tut = { i: 0 }; renderTip(); }
+
+// called from the game when something happens (clicks, quest events)
+function tutEvent(ev){
+  if (!tut || tut.busy || tipExtra || !ev) return;
+  if (TUT[tut.i].ev !== ev) return;
+  tut.busy = true;
+  $('tipTxt').innerHTML = '✅ <b>Nice!</b>'; glowOff();
+  setTimeout(() => { if (tut && tut.busy) tutNext(); }, 1100);
+}
+
+// the welcome screen with the rules
+function openHelp(){
+  $('helpStart').textContent = 'Back to the game 🐾';
+  setOverlay('help', true);
+}
+function closeHelp(){ setOverlay('help', false); }
+// right after adopting (or continuing an old save) the very first time
+// 2026-12-01 (Kateryna): no big rules screen at the start, only a small welcome tip, then tips with arrows.
+// The full rules (❓) are still there for whoever wants them.
+function afterAdoptHelp(){ if (tipsDue()){ lsSet(HELP_KEY, '1'); startTips(); } }
+
+$('tipNext').onclick = tutNext;
+$('tipSkip').onclick = tutStop;
+$('helpStart').onclick = closeHelp;
+$('helpBtn').onclick = openHelp;
+$('helpBtn2').onclick = openHelp;
+// the rules card has a button to replay the step-by-step tips
+$('helpTipsAgain').onclick = () => { setOverlay('help', false); if (profile && profile.alive){ tipExtra = null; tut = { i: 1 }; renderTip(); } };
+
+// one-off tip the first time a DANGER happens
+setInterval(() => {
+  // while the tips are on, the cat waits for the player (no free-will wandering off, no dangers yet)
+  if (tut && profile && profile.alive){ cat.playerT = Math.max(cat.playerT || 0, 2); hazardCd = Math.max(hazardCd, 20); }
+  if (typeof hazard === 'undefined' || !hazard || !profile || !profile.alive || tipExtra) return;
+  if (lsGet(DANGER_TIP_KEY) === '1') return;
+  lsSet(DANGER_TIP_KEY, '1');
+  tipExtra = `⚠️ <b>DANGER!</b> ${N()} is sneaking toward something risky. Quick: click ${N()} and press <b>🛑 Stop</b> (+ points!).`;
+  renderTip();
+}, 500);
+
+// ---------- arrows that point at what the tip talks about ----------
+function tutTarget(){
+  if (!tut || tut.busy || tipExtra || !profile || !profile.alive) return null;
+  const a = TUT[tut.i].arrow;
+  if (a === 'cat') return cat.hidden ? null : { x: cat.x, y: cat.y - cat.z - 26 };
+  if (a === 'bowl') return { x: 1.5 * T, y: 8.55 * T - 8, ring: true };
+  if (a === 'litter') return { x: 5.5 * T, y: 14.5 * T - 10, ring: true };
+  if (a === 'owner'){
+    const os = owners.filter(o => !gone(o)).sort((p, q) => dist(p, cat) - dist(q, cat));
+    return os.length ? { x: os[0].x, y: os[0].y - 46 - (os[0].z || 0) } : null;
+  }
+  if (a === 'spot'){
+    if (!tut.spot){
+      for (let r = 3; r <= 6 && !tut.spot; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r]]){
+        const [cx, cy] = tileOf(cat), tx = cx + dx, ty = cy + dy;
+        if (catPlan(tx, ty)){ tut.spot = { x: (tx + 0.5) * T, y: (ty + 0.5) * T, ring: true, label: 'Click here!' }; break; }
+      }
+    }
+    return tut.spot;
+  }
+  return null;
+}
+// drawn in screen space (called from draw() in 09-render-main.js)
+function drawTutArrow(g){
+  const t = tutTarget(); if (!t) return;
+  const now = performance.now() / 1000, [sx, sy] = toScreen(t.x, t.y), m = 34;
+  g.save();
+  if (sx > m && sx < cssW - m && sy > m + 60 && sy < cssH - m){
+    if (t.ring){
+      const [rx, ry] = toScreen(t.x, t.y + 8), pr = (now % 1.2) / 1.2;
+      g.strokeStyle = `rgba(255,213,74,${1 - pr})`; g.lineWidth = 3;
+      g.beginPath(); g.ellipse(rx, ry, 10 + pr * 22, (10 + pr * 22) * 0.5, 0, 0, 2 * PI); g.stroke();
+    }
+    const b = Math.abs(Math.sin(now * 4)) * 10, y = sy - 10 - b;
+    g.translate(sx, y);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -16); g.lineTo(-6, -16); g.lineTo(-6, -32); g.lineTo(6, -32); g.lineTo(6, -16); g.lineTo(14, -16); g.closePath();
+    g.fillStyle = '#ffd54a'; g.strokeStyle = '#5a3b22'; g.lineWidth = 2.5; g.fill(); g.stroke();
+    if (t.label){ g.font = 'bold 13px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeText(t.label, 0, -40); g.fillStyle = '#fff'; g.fillText(t.label, 0, -40); }
+  } else {
+    // the target is off the screen: an arrow at the edge shows which way to look
+    const cx = cssW / 2, cy = cssH / 2, ang = Math.atan2(sy - cy, sx - cx);
+    const k = Math.min((cssW / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cssH / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
+    g.translate(cx + Math.cos(ang) * k, cy + Math.sin(ang) * k); g.rotate(ang);
+    const p = 1 + Math.sin(now * 5) * 0.12; g.scale(p, p);
+    g.beginPath(); g.moveTo(18, 0); g.lineTo(-6, -14); g.lineTo(-6, -6); g.lineTo(-18, -6); g.lineTo(-18, 6); g.lineTo(-6, 6); g.lineTo(-6, 14); g.closePath();
+    g.fillStyle = '#ffd54a'; g.strokeStyle = '#5a3b22'; g.lineWidth = 2.5; g.fill(); g.stroke();
+  }
+  g.restore();
+}
+
+// ---------- WELCOME SCENE (2026-12-01): after adopting, Mary and Jake stand next to the
+// new kitten in the living room and greet it; a card explains the goal and that tips will come.
+// The game is paused until the player presses "Start my cat life!".
+let introOn = false;
+function startIntro(){
+  introOn = true;
+  const nm = profile.name, him = pr('him', 'her');
+  // the owners come to the kitten: one on each side, facing it
+  owners.forEach((o, i) => {
+    // Mary a bit higher on the left, Jake a bit lower on the right, so their speech bubbles don't overlap
+    const sx = i ? 1 : -1, dy = i ? 0.45 : -0.9;
+    Object.assign(o, { x: cat.x + sx * 1.4 * T, y: cat.y + dy * T, z: 0, pts: [], state: 'idle', idleT: 6, task: null, sitting: false, item: null });
+    o.dir = Math.atan2(cat.y - o.y, cat.x - o.x);
+  });
+  cat.dir = PI / 2; cat.idleT = 6;
+  say(owners[0], `Welcome home, ${nm}! 🏡`, 9);
+  say(owners[1], `We're so happy you're here! 💕`, 9);
+  // camera close to the little group
+  setFollow(false); zoom = Math.max(minZoom(), Math.min(3.2, minZoom() * 3.2));
+  camX = cat.x - cssW / zoom / 2; camY = cat.y - cssH * 0.3 / zoom; clampCam();   // the group sits above the card
+  $('introT').textContent = `🏡 Welcome home, ${nm}!`;
+  $('introB').innerHTML =
+    `<p>Mary and Jake have been waiting for you. This is ${nm}'s new home!</p>` +
+    `<p>🎯 <b>Your goal:</b> give ${nm} a long and happy cat life. Keep ${pr('his', 'her')} needs green, make Mary and Jake love ${him}, and grow from a tiny kitten into a wise old cat (maybe with kittens of your own!).</p>` +
+    (tipsDue()
+      ? `<p>💡 <b>Don't worry, we'll help:</b> in the first minutes yellow tips with arrows ⬇️ will show you what to click.</p>`
+      : `<p>💡 Press <b>❓</b> any time to see how to play.</p>`);
+  $('intro').style.display = 'block';
+}
+$('introGo').onclick = () => {
+  $('intro').style.display = 'none'; introOn = false; setFollow(true);
+  if (tipsDue()){ lsSet(HELP_KEY, '1'); tut = { i: 1 }; renderTip(); }   // the welcome words were already in the card
+};
 
 // ---- 11-audio.js ----
 // =====================================================================

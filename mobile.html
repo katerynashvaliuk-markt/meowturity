@@ -6633,21 +6633,21 @@ function startIntro(){
     o.dir = Math.atan2(cat.y - o.y, cat.x - o.x);
   });
   cat.dir = PI / 2; cat.idleT = 6;
-  say(owners[0], `Welcome home! 🏡`, 9);
-  say(owners[1], `Hi, ${nm}! 💕`, 9);
   // camera close to the little group
   setFollow(false); zoom = Math.max(minZoom(), Math.min(3.2, minZoom() * 3.2));
   camX = cat.x - cssW / zoom / 2; camY = cat.y - cssH * 0.3 / zoom; clampCam();   // the group sits above the card
   $('introT').textContent = `🏡 Welcome home, ${nm}!`;
   $('introB').innerHTML =
     `<p>Mary and Jake have been waiting for you. This is ${nm}'s new home!</p>` +
-    `<p>🎯 <b>Your goal:</b> give ${nm} a long and happy cat life. Keep ${pr('his', 'her')} needs green, make Mary and Jake love ${him}, and grow from a tiny kitten into a wise old cat (maybe with kittens of your own!).</p>` +
+    `<p>🎯 <b>Your goal:</b> a long, happy cat life! Keep ${pr('his', 'her')} needs green, win Mary and Jake's love and grow up… maybe with kittens of your own!</p>` +
     (tipsDue()
       ? `<p>💡 <b>Don't worry, we'll help:</b> in the first minutes yellow tips with arrows ⬇️ will show you what to click.</p>`
       : `<p>💡 Press <b>❓</b> any time to see how to play.</p>`);
   $('intro').style.display = 'block';
 }
 $('introGo').onclick = () => {
+  // the owners greet the kitten only after the card is closed (less at once on the screen)
+  say(owners[0], `Welcome home! 🏡`, 5); say(owners[1], `Hi, ${N()}! 💕`, 5);
   $('intro').style.display = 'none'; introOn = false; setFollow(true);
   if (tipsDue()){ lsSet(HELP_KEY, '1'); tut = { i: 1 }; renderTip(); }   // the welcome words were already in the card
 };
